@@ -162,6 +162,22 @@ The reason is stored in the file, `attempt` increments, and the label shown
 next to the sample must stay accurate. Saved output is AI-generated: name the
 model (`servedBy`) wherever it is shown.
 
+**The grade is computed, not picked.** The Worker overwrites the model's
+`score` with `scoreFromFlaws` (rule `score-v1`, `elenchus-proxy/src/score.mjs`)
+and adds `meta: { servedBy, modelScore, scoreRule }`. `freeze-sample.mjs` does
+the same and also sends the production `SAMPLING` (temperature 0, fixed seed),
+so a sample's `result.score` is always the rule applied to its `result.flaws`,
+with the model's own grade in `result.meta.modelScore`. Samples frozen before
+the rule were rescored offline, without a request, by:
+
+    node scripts/rescore-samples.mjs          # rewrite from the stored flaws (idempotent)
+    npm run check:sample-scores               # --check: exit 1 if any sample disagrees with the rule
+
+The rule is imported from the sibling `~/Dev/elenchus-proxy`, so both need it
+cloned next to this repo. The `2-mixed` files are byte-copied into
+`untilt/client/src/data/elenchus-sample.{en,fr}.json`; rescoring moved their
+sha256 pins here, so re-sync the copies and their pins there.
+
 A sample is shown with `src/components/SampleResult.astro` (`<SampleResult
 sample={…} />`), which renders it into the static HTML at build time through
 the same `analysisView()` (`src/lib/render.js`) the live result uses, under

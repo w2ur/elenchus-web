@@ -41,7 +41,10 @@ import { selectFailureState } from './errorState.js';
  * the verdict prose, and `flaws` is what "No reasoning flaws detected."
  * being shown depends on. `score` is deliberately not asserted — it is
  * clamped through `oneOf()` downstream and a missing one degrades to
- * "unknown", visibly.
+ * "unknown", visibly. The body now also carries an additive `meta`
+ * (`servedBy`, `modelScore`, `scoreRule`) and the Worker computes `score`
+ * from the flaw list (rule score-v1); neither is asserted here, and extra keys
+ * are ignored, so older and newer Workers both pass.
  *
  * @param {unknown} data
  * @returns {boolean}

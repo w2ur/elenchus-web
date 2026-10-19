@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 // Freezes a real Elenchus analysis as a saved sample file.
 //
-// Sends the PRODUCTION request: `buildMessages`, `analysisSchema` and
-// `MAX_OUTPUT_TOKENS` are imported from the sibling elenchus-proxy repo (not
+// Sends the PRODUCTION request: `buildMessages`, `analysisSchema`,
+// `MAX_OUTPUT_TOKENS` and `SAMPLING` (temperature 0, fixed seed) are imported from the sibling elenchus-proxy repo (not
 // copied; dynamically, on the run path only, so this module and its pure
 // functions load in a checkout without that repo), and the upstream URL and model chain are read from its
 // wrangler.toml, so a sample is exactly what the free tier would have served.
-// The fence-strip below mirrors elenchus-proxy/src/index.js. The result must
+// The fence-strip below mirrors elenchus-proxy/src/index.js, and so does the
+// grade: the Worker overwrites the model's `score` with `scoreFromFlaws` from
+// elenchus-proxy/src/score.mjs (rule score-v1) and adds `meta`, so the stored
+// `result` carries the computed score and the model's own as `meta.modelScore`. The result must
 // pass `looksLikeAnalysis`, and the whole record src/lib/samples.js's
 // validateSampleFile(), before anything is written; the build runs that same
 // check on every file it ships (loadSample), so a file edited after the
@@ -34,6 +37,7 @@ import { SAMPLE_IDS as IDS, SAMPLE_LANGS as LANGS, validateSampleFile } from '..
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const WRANGLER = join(ROOT, '..', 'elenchus-proxy', 'wrangler.toml');
 const PROMPT = join(ROOT, '..', 'elenchus-proxy', 'src', 'prompt.mjs');
+const SCORE_RULE = join(ROOT, '..', 'elenchus-proxy', 'src', 'score.mjs');
 const TESTBED = join(ROOT, '..', 'elenchus', 'testbed');
 const INPUT_DIR = join(ROOT, 'scripts', 'samples-input');
 const OUT_DIR = join(ROOT, 'src', 'data', 'samples');
@@ -69,13 +73,43 @@ export async function loadPrompt(promptPath = PROMPT) {
   return import(pathToFileURL(promptPath).href);
 }
 
+/**
+ * The production score rule (score.mjs in the sibling elenchus-proxy repo),
+ * dynamically imported for the same reason as loadPrompt.
+ *
+ * @param {string} [scorePath]
+ * @returns {Promise<{ scoreFromFlaws: (flaws: unknown) => string, SCORES: string[], SCORE_RULE_VERSION: string }>}
+ */
+export async function loadScoreRule(scorePath = SCORE_RULE) {
+  if (!existsSync(scorePath)) {
+    throw new Error(`${scorePath} not found: the elenchus-proxy repo must be cloned next to this one (../elenchus-proxy)`);
+  }
+  return import(pathToFileURL(scorePath).href);
+}
+
+/**
+ * What the Worker does to an analysis after the shape check: the model's grade
+ * moves to `meta.modelScore` and `score` becomes the rule's. `meta` is always
+ * overwritten, so a model-emitted one cannot survive.
+ */
+export function applyScoreRule(result, rule, servedBy) {
+  const modelScore = rule.SCORES.includes(result.score) ? result.score : null;
+  return {
+    ...result,
+    score: rule.scoreFromFlaws(result.flaws),
+    meta: { servedBy, modelScore, scoreRule: rule.SCORE_RULE_VERSION },
+  };
+}
+
 /** The proxy's request body, key for key (elenchus-proxy/src/index.js). */
 export function buildRequestBody(prompt, models, text, lang) {
-  const { MAX_OUTPUT_TOKENS, analysisSchema, buildMessages } = prompt;
+  const { MAX_OUTPUT_TOKENS, SAMPLING, analysisSchema, buildMessages } = prompt;
+  if (!SAMPLING) throw new Error('prompt.mjs exports no SAMPLING; the request would not match production');
   return {
     model: models[0],
     ...(models.length > 1 ? { models } : {}),
     max_tokens: MAX_OUTPUT_TOKENS,
+    ...SAMPLING,
     response_format: {
       type: 'json_schema',
       json_schema: { name: 'reasoning_analysis', strict: true, schema: analysisSchema(lang) },
@@ -147,6 +181,7 @@ export async function run(argv, deps = {}) {
     outDir = OUT_DIR,
     wranglerPath = WRANGLER,
     promptPath = PROMPT,
+    scorePath = SCORE_RULE,
     testbedDir = TESTBED,
     inputDir = INPUT_DIR,
     now = () => new Date(),
@@ -221,10 +256,12 @@ export async function run(argv, deps = {}) {
   let upstream;
   let prompt;
   let version;
+  let rule;
   try {
     upstream = readUpstream(wranglerPath);
     prompt = await loadPrompt(promptPath);
     version = promptVersion(prompt.SYSTEM_PROMPT);
+    rule = await loadScoreRule(scorePath);
   } catch (e) {
     err(`Cannot read the production config: ${e.message}`);
     return 2;
@@ -290,7 +327,7 @@ export async function run(argv, deps = {}) {
         title: input.title,
         text: input.text,
         translated: lang === 'fr',
-        result,
+        result: applyScoreRule(result, rule, servedBy),
         servedBy,
         requestedModels: upstream.models,
         promptVersion: version,

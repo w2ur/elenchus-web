@@ -17,6 +17,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   run, stripFences, promptVersion, readUpstream, loadEnglish, loadFrench, buildRequestBody, loadPrompt,
+  loadScoreRule, applyScoreRule,
 } from '../scripts/freeze-sample.mjs';
 import { looksLikeAnalysis } from '../src/lib/proxyClient.js';
 import { SAMPLE_IDS as IDS, validateSampleFile } from '../src/lib/samples.js';
@@ -24,6 +25,7 @@ import { SAMPLE_IDS as IDS, validateSampleFile } from '../src/lib/samples.js';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SIBLINGS = [
   join(ROOT, '..', 'elenchus-proxy', 'src', 'prompt.mjs'),
+  join(ROOT, '..', 'elenchus-proxy', 'src', 'score.mjs'),
   join(ROOT, '..', 'elenchus-proxy', 'wrangler.toml'),
   join(ROOT, '..', 'elenchus', 'testbed'),
 ];
@@ -41,6 +43,15 @@ const ANALYSIS = {
   score: 'weak',
   flaws: [{ type: 'hasty_generalization', severity: 'significant', quote: 'q', explanation: 'e' }],
   strengths: [],
+};
+
+// What the Worker serves and this script stores: the model said 'weak', but one
+// significant flaw is 'moderate' under score-v1, and the model's grade moves
+// to meta.modelScore.
+const STORED_RESULT = {
+  ...ANALYSIS,
+  score: 'moderate',
+  meta: { servedBy: 'google/gemma-4-26b-a4b-it:free', modelScore: 'weak', scoreRule: 'v1' },
 };
 
 /** @param {unknown} content @param {object} [extra] */
@@ -94,7 +105,7 @@ describe('freeze-sample run (needs ../elenchus-proxy and ../elenchus)', () => {
       lang: 'en',
       title: 'Why remote work is destroying our industry',
       translated: false,
-      result: ANALYSIS,
+      result: STORED_RESULT,
       servedBy: 'google/gemma-4-26b-a4b-it:free',
       date: '2026-10-11',
       attempt: 1,
@@ -108,6 +119,27 @@ describe('freeze-sample run (needs ../elenchus-proxy and ../elenchus)', () => {
     expect(url).toBe(readUpstream().url);
     expect(init.headers.Authorization).toBe('Bearer test-key');
     expect(JSON.parse(init.body)).toEqual(buildRequestBody(await loadPrompt(), saved.requestedModels, saved.text, 'en'));
+    expect(JSON.parse(init.body)).toMatchObject({ temperature: 0, seed: expect.any(Number) });
+  });
+
+  it('stores the computed score, not the model\'s, and the model\'s as meta.modelScore', async () => {
+    const lying = { ...ANALYSIS, score: 'strong', meta: { scoreRule: 'spoofed' } };
+    expect(await run(['2-mixed', 'en'], deps({ fetchImpl: mockFetch(JSON.stringify(lying)) }))).toBe(0);
+    const { result } = JSON.parse(readFileSync(join(outDir, '2-mixed.en.json'), 'utf8'));
+    expect(result.score).toBe('moderate');
+    expect(result.meta).toEqual({ servedBy: 'google/gemma-4-26b-a4b-it:free', modelScore: 'strong', scoreRule: 'v1' });
+  });
+
+  it('applyScoreRule nulls a model score outside the enum and ignores a model-emitted meta', async () => {
+    const rule = await loadScoreRule();
+    const out = applyScoreRule({ ...ANALYSIS, score: 'excellent', meta: { scoreRule: 'spoofed' } }, rule, 'm');
+    expect(out.score).toBe('moderate');
+    expect(out.meta).toEqual({ servedBy: 'm', modelScore: null, scoreRule: 'v1' });
+  });
+
+  it('buildRequestBody refuses a prompt module with no SAMPLING', async () => {
+    const { SAMPLING: _dropped, ...withoutSampling } = await loadPrompt();
+    expect(() => buildRequestBody(withoutSampling, ['a'], 'text', 'en')).toThrow(/SAMPLING/);
   });
 
   it('marks French samples as translated and sends the French instruction', async () => {
@@ -124,7 +156,7 @@ describe('freeze-sample run (needs ../elenchus-proxy and ../elenchus)', () => {
     expect(stripFences(fenced)).toBe(JSON.stringify(ANALYSIS));
     const code = await run(['1-sound', 'en'], deps({ fetchImpl: mockFetch(fenced) }));
     expect(code).toBe(0);
-    expect(JSON.parse(readFileSync(join(outDir, '1-sound.en.json'), 'utf8')).result).toEqual(ANALYSIS);
+    expect(JSON.parse(readFileSync(join(outDir, '1-sound.en.json'), 'utf8')).result).toEqual(STORED_RESULT);
   });
 
   it.each([
@@ -350,7 +382,8 @@ describe('without the sibling repo', () => {
 // The on-disk pin: the six committed runs (owner run 2026-10-10) all pass
 // validateSampleFile, and 2-mixed.{en,fr}.json are pinned by sha256 because
 // untilt/client/src/data/elenchus-sample.{en,fr}.json are byte copies of them
-// (untilt pins the same two hashes). A re-freeze changes a hash: update both.
+// (untilt pins the same two hashes; both moved on 2026-10-19 when score-v1 added
+// `meta`, so untilt's copies need re-syncing). A re-freeze changes a hash: update both.
 describe('committed samples', () => {
   const dir = join(ROOT, 'src/data/samples');
   it('all six exist and pass validateSampleFile', () => {
@@ -359,8 +392,8 @@ describe('committed samples', () => {
     for (const f of files) expect([f, validateSampleFile(JSON.parse(readFileSync(join(dir, f), 'utf8')))]).toEqual([f, []]);
   });
   it.each([
-    ['2-mixed.en.json', '1677f2dd66360259eeb3e37326168346bfb5f854078ae8e2d7b38b5cfd1dffd3'],
-    ['2-mixed.fr.json', '446383f0b8f7032f9498992d74afd1a5bc2ca1c14b4a1e4f7c6ba620f5e68de7'],
+    ['2-mixed.en.json', '6973102c02947cc684ad425e2e847b74c877b7c58319b63734104c706ec3b440'],
+    ['2-mixed.fr.json', '34e2805e9eebfbaf5495638a3062b89a8e05a4560710bfcaec17d9e764e48c60'],
   ])('%s is pinned', (f, sha) => {
     expect(createHash('sha256').update(readFileSync(join(dir, f))).digest('hex')).toBe(sha);
   });
