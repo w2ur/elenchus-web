@@ -6,7 +6,7 @@
   "translated": false,
   "result": {
     "summary": "The text presents a weak argument relying on hasty generalization, survivorship bias, and an appeal to authority.",
-    "score": "weak",
+    "score": "moderate",
     "flaws": [
       {
         "type": "Hasty generalization",
@@ -27,7 +27,12 @@
         "severity": "minor"
       }
     ],
-    "strengths": []
+    "strengths": [],
+    "meta": {
+      "servedBy": null,
+      "modelScore": "weak",
+      "scoreRule": "v1"
+    }
   },
   "servedBy": "nvidia/nemotron-3-super-120b-a12b:free",
   "requestedModels": [

@@ -10,7 +10,12 @@
     "flaws": [],
     "strengths": [
       "L’argument distingue clairement la règle de politique de l’état réel du pont et traite prématurément une objection possible concernant la panne des capteurs."
-    ]
+    ],
+    "meta": {
+      "servedBy": null,
+      "modelScore": "strong",
+      "scoreRule": "v1"
+    }
   },
   "servedBy": "nvidia/nemotron-3-super-120b-a12b:free",
   "requestedModels": [

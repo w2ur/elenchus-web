@@ -10,7 +10,12 @@
     "flaws": [],
     "strengths": [
       "The author anticipates and dismisses a potential objection about sensor downtime, showing it would not affect the conclusion."
-    ]
+    ],
+    "meta": {
+      "servedBy": null,
+      "modelScore": "strong",
+      "scoreRule": "v1"
+    }
   },
   "servedBy": "nvidia/nemotron-3-super-120b-a12b:free",
   "requestedModels": [

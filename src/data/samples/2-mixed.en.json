@@ -35,7 +35,12 @@
     ],
     "strengths": [
       "Acknowledges that occasional remote work can be acceptable, showing a qualified rather than absolute stance."
-    ]
+    ],
+    "meta": {
+      "servedBy": null,
+      "modelScore": "weak",
+      "scoreRule": "v1"
+    }
   },
   "servedBy": "nvidia/nemotron-3-super-120b-a12b:free",
   "requestedModels": [

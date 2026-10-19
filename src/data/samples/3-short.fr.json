@@ -6,7 +6,7 @@
   "translated": true,
   "result": {
     "summary": "Le raisonnement repose sur une généralisation hâtive basée sur un échantillon personnel, un biais de survie en ne considérant que les fondateurs visibles, et un appel à l'autorité non étayé, ce qui le rend faible.",
-    "score": "weak",
+    "score": "moderate",
     "flaws": [
       {
         "type": "Généralisation hâtive",
@@ -27,7 +27,12 @@
         "severity": "significant"
       }
     ],
-    "strengths": []
+    "strengths": [],
+    "meta": {
+      "servedBy": null,
+      "modelScore": "weak",
+      "scoreRule": "v1"
+    }
   },
   "servedBy": "nvidia/nemotron-3-super-120b-a12b:free",
   "requestedModels": [

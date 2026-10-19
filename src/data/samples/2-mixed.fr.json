@@ -41,7 +41,12 @@
     ],
     "strengths": [
       "L'auteur reconnaît que le télétravail occasionnel peut être acceptable, montrant une certaine nuance dans sa position."
-    ]
+    ],
+    "meta": {
+      "servedBy": null,
+      "modelScore": "weak",
+      "scoreRule": "v1"
+    }
   },
   "servedBy": "nvidia/nemotron-3-super-120b-a12b:free",
   "requestedModels": [
