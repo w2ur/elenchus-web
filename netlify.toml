@@ -1,5 +1,8 @@
 [build]
-  command = "npm run build"
+  # Build first, then test: examplesPage/houseShell read dist/, and a failing
+  # test fails the command, which stops the deploy. NOT test:samples: those
+  # tests need the private sibling repos, absent on Netlify's builder.
+  command = "npm run build && npm test"
   publish = "dist"
 
 [build.environment]

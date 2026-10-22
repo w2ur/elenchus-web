@@ -13,7 +13,7 @@ this client.
 
 - [Astro](https://astro.build), `output: 'static'` in `astro.config.mjs` — no
   server-side runtime, no framework UI library
-- Deployed on Netlify (free tier); `netlify.toml` builds with `npm run build`
+- Deployed on Netlify (free tier); `netlify.toml` builds with `npm run build && npm test` (build first, a failing test stops the deploy)
   and publishes `dist/`
 - Node 24 max — Netlify's build image caps there. **Never pin `.nvmrc` or
   `engines` to a newer local Node than that.**

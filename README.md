@@ -215,7 +215,7 @@ them there.
 ## Deployment
 
 Netlify builds and deploys automatically on push to `main` (`netlify.toml`:
-`npm run build`, publish `dist`). Netlify project creation, environment
+`npm run build && npm test` — build first, then test, so a failing test stops the deploy; publish `dist`). Netlify project creation, environment
 variables and DNS are the owner's job, not this repo's.
 
 ## License
