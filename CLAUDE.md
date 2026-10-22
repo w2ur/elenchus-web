@@ -146,7 +146,7 @@ saved run). **`src/lib/samples.js` runs in page frontmatter only**: its
 glob would put both languages in the client bundle. No sample files: no
 slot, chips, cards or Examples nav item; `/examples/` (noindex) says the runs are
 being prepared, never a stand-in.
-**A sample's `result.score` is `scoreFromFlaws(result.flaws)` (rule `score-v1`, imported from `../elenchus-proxy/src/score.mjs`), never the model's pick** — `freeze-sample.mjs` applies it like the Worker, `scripts/rescore-samples.mjs` fixes older files offline, and `npm run check:sample-scores` (and `test/rescoreSamples.test.js`) fail when a file disagrees. Hand-editing a score defeats it.
+**A sample's `result.score` is `scoreFromFlaws(result.flaws)` (rule `score-v1`, imported from `../elenchus-proxy/src/score.mjs`), never the model's pick** — `freeze-sample.mjs` applies it like the Worker, `scripts/rescore-samples.mjs` fixes older files offline, and `npm run check:sample-scores` (and `test/rescoreSamples.samples.test.js`, run by `npm run test:samples`) fail when a file disagrees. Hand-editing a score defeats it.
 `src/pages/analyze.astro` and `src/pages/fr/analyze.astro` still exist —
 `test/configFailLoud.test.js` hard-codes them as the build-time env gate —
 but now carry a `noindex` meta and a forced Netlify 301 to the front page
@@ -296,7 +296,11 @@ those sites, as measured above.
 
 ## Testing
 
-    npm test
+    npm run build && npm test
+
+The `*.samples.test.js` files need `../elenchus-proxy` and `../elenchus`, are
+excluded from `npm test`, and run via `npm run test:samples`, where they fail
+rather than skip.
 
 Vitest + jsdom, `test/*.test.js` — `ls test/` is the inventory; most files
 pin one `src/lib/` module, the rest (`configFailLoud`, `houseShell`,

@@ -1,0 +1,53 @@
+// Shared by test/freezeSample.test.js (pure group, runs in `npm test`) and
+// test/freezeSample.samples.test.js (needs the private sibling repos, runs in
+// `npm run test:samples`).
+import { existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+export const SIBLINGS = [
+  join(ROOT, '..', 'elenchus-proxy', 'src', 'prompt.mjs'),
+  join(ROOT, '..', 'elenchus-proxy', 'src', 'score.mjs'),
+  join(ROOT, '..', 'elenchus-proxy', 'wrangler.toml'),
+  join(ROOT, '..', 'elenchus', 'testbed'),
+];
+
+/** beforeEach for the groups that run against the real production config. */
+export function requireSiblings() {
+  const missing = SIBLINGS.filter((p) => !existsSync(p));
+  if (missing.length > 0) {
+    throw new Error(`this test needs the private sibling repos elenchus-proxy and elenchus cloned next to elenchus-web; missing: ${missing.join(', ')}`);
+  }
+}
+
+export const ANALYSIS = {
+  summary: 'A short verdict.',
+  score: 'weak',
+  flaws: [{ type: 'hasty_generalization', severity: 'significant', quote: 'q', explanation: 'e' }],
+  strengths: [],
+};
+
+// What the Worker serves and this script stores: the model said 'weak', but one
+// significant flaw is 'moderate' under score-v1, and the model's grade moves
+// to meta.modelScore.
+export const STORED_RESULT = {
+  ...ANALYSIS,
+  score: 'moderate',
+  meta: { servedBy: 'google/gemma-4-26b-a4b-it:free', modelScore: 'weak', scoreRule: 'v1' },
+};
+
+/** @param {unknown} content @param {object} [extra] */
+export function mockFetch(content, extra = {}) {
+  const calls = [];
+  const fn = async (url, init) => {
+    calls.push({ url, init });
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ model: 'google/gemma-4-26b-a4b-it:free', choices: [{ message: { content } }], ...extra }),
+    };
+  };
+  fn.calls = calls;
+  return fn;
+}

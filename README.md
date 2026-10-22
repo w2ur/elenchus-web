@@ -94,7 +94,13 @@ stable constant in `src/lib/config.js` (see the comment there for why).
 
 ## Testing
 
-    npm test
+    npm run build && npm test
+
+Build first: `test/examplesPage.test.js` and `test/houseShell.test.js` read
+`dist/`. `npm run build && npm test` passes in any fresh clone once `.env` is copied from
+`.env.example` (no sibling repos needed). The sample-freezing tests that need the private sibling repos `~/Dev/elenchus-proxy` and `~/Dev/elenchus` are
+a separate script, `npm run test:samples`, which fails (never skips) naming
+the missing sibling.
 
 Unit tests for `src/lib/clamp.js` (the enum-clamp security control),
 `src/lib/render.js` (the result renderer, including hostile-input fixtures
@@ -134,9 +140,9 @@ Run it in your own terminal; the key is read from the environment only. A
 run needs the sibling checkouts `~/Dev/elenchus-proxy` and `~/Dev/elenchus`
 (it exits 2 naming the missing one). The script loads the prompt module
 dynamically, so `npm test` runs its pure tests (arguments, validation,
-fence-strip) in any checkout; the tests that send the production request or
-read the testbed fail one by one, each naming the missing sibling, and never
-skip. It sends the
+refusals) in any checkout; the tests that send the production request or
+read the testbed (`*.samples.test.js`) run under `npm run test:samples`, fail
+one by one, each naming the missing sibling, and never skip. It sends the
 production request (prompt, schema, token cap, model chain from
 `elenchus-proxy/wrangler.toml`), strips code fences the way the Worker does,
 and writes a file only if the answer passes `looksLikeAnalysis`. Each file

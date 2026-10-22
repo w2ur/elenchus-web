@@ -13,6 +13,7 @@
     "preview": "astro preview",
     "astro": "astro",
     "test": "vitest run",
+    "test:samples": "vitest run --config vitest.samples.config.js",
     "check:labels-sync": "scripts/check-labels-sync.sh",
     "check:sample-scores": "node scripts/rescore-samples.mjs --check"
   },

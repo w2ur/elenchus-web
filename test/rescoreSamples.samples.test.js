@@ -5,7 +5,8 @@
 //
 // The rule is imported from the sibling repo ../elenchus-proxy. Without it
 // these tests FAIL naming what is missing; they never skip, since a skipped
-// pin reads as a passing one.
+// pin reads as a passing one. Run with `npm run test:samples`; `npm test`
+// excludes this file so a fresh clone (and Netlify's builder) stays green.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -43,7 +44,7 @@ let logs;
 let errs;
 beforeEach(() => {
   if (!existsSync(SCORE_PATH)) {
-    throw new Error(`this test needs the sibling repo elenchus-proxy cloned next to elenchus-web; missing: ${SCORE_PATH}`);
+    throw new Error(`this test needs the private sibling repo elenchus-proxy cloned next to elenchus-web; missing: ${SCORE_PATH}`);
   }
   dir = mkdtempSync(join(tmpdir(), 'rescore-'));
   logs = [];
