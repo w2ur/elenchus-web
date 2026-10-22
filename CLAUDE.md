@@ -75,6 +75,15 @@ read and validated — a missing one throws immediately with the name of the
 variable and how to set it, rather than letting an empty `X-Elenchus-Key`
 header reach the Worker and come back as an opaque 403.
 
+## Site-wide headers
+
+`public/_headers` carries a `/*` baseline: `X-Content-Type-Options: nosniff`,
+`Referrer-Policy: strict-origin-when-cross-origin` and
+`Content-Security-Policy: frame-ancestors 'none'` (nothing frames this site).
+**Never add `Cross-Origin-Opener-Policy`** — the bookmarklet hands its capture
+over from an opener window (`src/lib/handoff.js`) and COOP severs it. No
+`script-src` CSP, no SRI. `test/headersFile.test.js` pins all of it.
+
 ## Visual identity
 
 `DESIGN.md` records the project's identity and the house direction; `~/Dev/untilt/docs/house-contract.md` still wins on the shell.
