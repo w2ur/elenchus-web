@@ -1,10 +1,19 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
 
 // https://astro.build/config
 export default defineConfig({
   site: 'https://elenchus.untilt.app',
   output: 'static',
+  integrations: [
+    sitemap({
+      // /analyze and /fr/analyze are noindex pages that Netlify 301s away.
+      filter: (page) => !/\/analyze\/?$/.test(page),
+      // en/fr twins as xhtml:link alternates, matching the hreflang tags.
+      i18n: { defaultLocale: 'en', locales: { en: 'en', fr: 'fr' } },
+    }),
+  ],
   vite: {
     build: {
       // Tailwind v4's stated browser floor (Safari 16.4 / Chrome 111 /

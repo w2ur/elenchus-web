@@ -92,6 +92,13 @@ Deployment below).
 The elenchus-proxy Worker endpoint is not an env var — it is a public,
 stable constant in `src/lib/config.js` (see the comment there for why).
 
+## Sharing
+
+Every page carries Open Graph and Twitter card tags in its own language, with
+a screenshot of a saved run (`public/og-en.png`, `public/og-fr.png`).
+`@astrojs/sitemap` generates `sitemap-index.xml` at build and
+`public/robots.txt` points crawlers at it.
+
 ## Testing
 
     npm run build && npm test

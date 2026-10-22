@@ -84,6 +84,18 @@ header reach the Worker and come back as an opaque 403.
 over from an opener window (`src/lib/handoff.js`) and COOP severs it. No
 `script-src` CSP, no SRI. `test/headersFile.test.js` pins all of it.
 
+## Social cards, sitemap, robots
+
+`src/lib/socialMeta.js` builds the Open Graph / Twitter tags that
+`Layout.astro` renders, per language, pointing at `public/og-en.png` and
+`public/og-fr.png` (1200x630 screenshots of the front page's saved run). If
+the sample frame or the hero changes visibly, retake both: build, `astro
+preview`, and clip a 1200x630 region at y=392 of the full page at a 1200 wide
+viewport. `@astrojs/sitemap` (`astro.config.mjs`) writes `sitemap-index.xml`
+with en/fr alternates and filters out the redirected `/analyze` pages;
+`public/robots.txt` names it. `test/socialMeta.test.js` pins the tags and the
+built output.
+
 ## Visual identity
 
 `DESIGN.md` records the project's identity and the house direction; `~/Dev/untilt/docs/house-contract.md` still wins on the shell.

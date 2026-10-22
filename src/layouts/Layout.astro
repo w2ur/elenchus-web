@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import { strings } from '../lib/strings.js';
 import { twinFor } from '../lib/twin.js';
+import { socialMeta } from '../lib/socialMeta.js';
 import HouseHeader from '../components/HouseHeader.astro';
 
 interface Props {
@@ -64,6 +65,10 @@ const { otherHref, otherLang, otherLabel } = twinFor(lang, path);
 // the web surface. `scripts/check-privacy-sync.sh` in the elenchus repo fails
 // if this link goes missing.
 const t = strings[lang] ?? strings.en;
+
+// Open Graph + Twitter card, with a screenshot of a saved run per language
+// (public/og-<lang>.png). Plain data from src/lib/socialMeta.js.
+const social = socialMeta({ lang, title, description, canonical, site: Astro.site });
 ---
 
 <html lang={lang}>
@@ -98,6 +103,8 @@ const t = strings[lang] ?? strings.en;
     {/* English is x-default: it is the wider audience, and the site's own
         user-facing language per CLAUDE.md. */}
     {enHref && <link rel="alternate" hreflang="x-default" href={enHref} />}
+    {social.og.map(([property, content]) => <meta property={property} content={content} />)}
+    {social.twitter.map(([name, content]) => <meta name={name} content={content} />)}
     <title>{title}</title>
   </head>
   <body class:list={[{ 'page-wide': wide }]}>

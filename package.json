@@ -18,6 +18,7 @@
     "check:sample-scores": "node scripts/rescore-samples.mjs --check"
   },
   "dependencies": {
+    "@astrojs/sitemap": "^3.7.4",
     "astro": "^7.2.6"
   },
   "allowScripts": {
