@@ -136,7 +136,7 @@ main {
 }
 
 /* Chrome carries no underline — nav pills, controls, cards and the footer row
-   all read as controls without one, and underlining every anchor was one of
+   (except the credit link, see .footer-credit a) all read as controls without one, and underlining every anchor was one of
    the measured differences from Doxa. Prose is the opposite case: colour alone
    is not a cue there, so the rule below restores it inside running text. */
 a {
@@ -207,6 +207,13 @@ footer {
 
 .footer-credit {
   font-size: 13px;
+}
+
+/* The credit link sits inside a line of text, so colour alone is not a cue
+   (link-in-text-block: 1.1:1 light, 1.21:1 dark). Underline it. */
+.footer-credit a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 /* --- Header nav (Task 4: the contract header + mobile bottom bar) --------

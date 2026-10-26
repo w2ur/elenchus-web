@@ -142,7 +142,9 @@ const social = socialMeta({ lang, title, description, canonical, site: Astro.sit
       {/* Divs, not <p>s: the prose underline rule in global.css keys on
           `main p a` / `main li a`, and the footer is chrome — but a <p> here
           would also make "Made with care by William" a paragraph of running
-          text, which it is not. */}
+          text, which it is not. The credit link is still underlined, by its own
+          rule in global.css: a link inside a line of text needs a cue other
+          than colour (axe link-in-text-block). */}
       <div class="footer-credit">
         Made with care by <a href="https://william.revah.paris">William</a>
       </div>

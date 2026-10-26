@@ -1432,6 +1432,14 @@ describe('page components take the house geometry (spec §6)', () => {
     expect(foot.indexOf('t.privacyUrl')).toBeLessThan(foot.indexOf('Made with care by'));
     expect(ruleBody(css, '.footer-credit {')).toMatch(/font-size:\s*13px/);
   });
+
+  it('the footer credit link carries a non-colour cue', () => {
+    // Regression: this commit — "William" differed from the surrounding text
+    // by colour alone (1.1:1 light, 1.21:1 dark; axe link-in-text-block).
+    const body = ruleBody(css, '.footer-credit a {');
+    expect(body).toMatch(/text-decoration:\s*underline/);
+    expect(body).toMatch(/text-underline-offset:/);
+  });
 });
 
 describe('the pinned Vite CSS target (astro.config.mjs) leaves no opaque fallback in the built CSS', () => {
