@@ -1,7 +1,7 @@
 // Saved samples for the front page, read at BUILD time only.
 //
 // src/data/samples/<id>.<lang>.json is written by scripts/freeze-sample.mjs
-// (a real model run, committed as-is; see README "Saved samples"). This
+// (a real model run, committed as-is; see docs/samples.md). This
 // module is imported from page frontmatter, which runs in Node during
 // `astro build`, and never from a client <script>: the eager glob below
 // would otherwise put every file, both languages, into one shared client
