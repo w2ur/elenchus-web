@@ -35,7 +35,7 @@ English.
 
 ## Visibility
 
-**The owner is recommended to make this repo public.** Discoverability is the
+**This repo is public, deliberately.** Discoverability is the
 product here — a tool nobody can find is not distributed — and on this
 account branch protection is only enforceable on a public repo (private repos
 403 on the branch-protection API regardless of plan). **If this repo ends up
