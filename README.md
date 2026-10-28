@@ -14,7 +14,6 @@ Paste a text and see what in it is well argued and what isn't: a reasoning quali
 
 [![Site status](https://img.shields.io/website?url=https%3A%2F%2Felenchus.untilt.app&label=elenchus.untilt.app)](https://elenchus.untilt.app)
 [![Chrome extension version](https://img.shields.io/chrome-web-store/v/bodfmokjnmkkdobfcnfbplnbplgdbfgl?label=Chrome%20extension)](https://chromewebstore.google.com/detail/elenchus/bodfmokjnmkkdobfcnfbplnbplgdbfgl)
-[![Last commit](https://img.shields.io/github/last-commit/w2ur/elenchus-web)](https://github.com/w2ur/elenchus-web/commits/main)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/front-dark.png">
@@ -46,7 +45,7 @@ There are three ways in: the paste box on the site, a bookmarklet that sends the
     cp .env.example .env
     npm run dev
 
-The two `PUBLIC_` variables in `.env.example` are public by design. The placeholders are enough to build and to browse the saved examples; a live analysis needs the real keys. Tests: `npm run build && npm test` (build first, some tests read `dist/`).
+The `PUBLIC_` variables in `.env.example` are public by design. The placeholders are enough to build and to browse the saved examples; a live analysis needs the real keys. Tests: `npm run build && npm test` (build first, some tests read `dist/`).
 
 ## Deploy
 
