@@ -35,9 +35,12 @@ import { MAX_TEXT_LENGTH, MIN_TEXT_LENGTH } from '../src/lib/limits.js';
 import { SAMPLE_IDS as IDS, SAMPLE_LANGS as LANGS, validateSampleFile } from '../src/lib/samples.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const WRANGLER = join(ROOT, '..', 'elenchus-proxy', 'wrangler.toml');
-const PROMPT = join(ROOT, '..', 'elenchus-proxy', 'src', 'prompt.mjs');
-const SCORE_RULE = join(ROOT, '..', 'elenchus-proxy', 'src', 'score.mjs');
+// ELENCHUS_PROXY_DIR names another elenchus-proxy checkout (a worktree, say),
+// as it does for rescore-samples.mjs and the extension's scripts.
+const proxyDir = (env) => env.ELENCHUS_PROXY_DIR || join(ROOT, '..', 'elenchus-proxy');
+const WRANGLER = join(proxyDir(process.env), 'wrangler.toml');
+const PROMPT = join(proxyDir(process.env), 'src', 'prompt.mjs');
+const SCORE_RULE = join(proxyDir(process.env), 'src', 'score.mjs');
 const TESTBED = join(ROOT, '..', 'elenchus', 'testbed');
 const INPUT_DIR = join(ROOT, 'scripts', 'samples-input');
 const OUT_DIR = join(ROOT, 'src', 'data', 'samples');
@@ -78,7 +81,7 @@ export async function loadPrompt(promptPath = PROMPT) {
  * dynamically imported for the same reason as loadPrompt.
  *
  * @param {string} [scorePath]
- * @returns {Promise<{ scoreFromFlaws: (flaws: unknown, argues?: unknown) => string, SCORES: string[], SCORE_RULE_VERSION: string }>}
+ * @returns {Promise<{ scoreFromFlaws: (flaws: unknown, argues?: unknown) => string, SCORES: string[], MODEL_SCORES?: string[], SCORE_RULE_VERSION: string }>}
  */
 export async function loadScoreRule(scorePath = SCORE_RULE) {
   if (!existsSync(scorePath)) {
@@ -94,7 +97,10 @@ export async function loadScoreRule(scorePath = SCORE_RULE) {
  * overwritten, so a model-emitted one cannot survive.
  */
 export function applyScoreRule(result, rule, servedBy) {
-  const modelScore = rule.SCORES.includes(result.score) ? result.score : null;
+  // What the model may pick: MODEL_SCORES when the rule exports it (the model
+  // never emits `unargued`), else the three-grade enum of rule v1.
+  const modelScores = rule.MODEL_SCORES ?? ['strong', 'moderate', 'weak'];
+  const modelScore = modelScores.includes(result.score) ? result.score : null;
   return {
     ...result,
     score: rule.scoreFromFlaws(result.flaws, result.argues),
@@ -180,9 +186,9 @@ export async function run(argv, deps = {}) {
     out = (s) => console.log(s),
     err = (s) => console.error(s),
     outDir = OUT_DIR,
-    wranglerPath = WRANGLER,
-    promptPath = PROMPT,
-    scorePath = SCORE_RULE,
+    wranglerPath = env.ELENCHUS_PROXY_DIR ? join(proxyDir(env), 'wrangler.toml') : WRANGLER,
+    promptPath = env.ELENCHUS_PROXY_DIR ? join(proxyDir(env), 'src', 'prompt.mjs') : PROMPT,
+    scorePath = env.ELENCHUS_PROXY_DIR ? join(proxyDir(env), 'src', 'score.mjs') : SCORE_RULE,
     testbedDir = TESTBED,
     inputDir = INPUT_DIR,
     now = () => new Date(),
