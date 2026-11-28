@@ -118,3 +118,17 @@ describe('unargued in the Markdown export', () => {
     expect(md).toMatch(/\n## Flaws\nNone found\.\n/);
   });
 });
+
+describe('flaw types in the Markdown export', () => {
+  const withType = (type) => ({ summary: 's', score: 'weak', flaws: [{ ...flaw, type }], strengths: [] });
+
+  it('translates a listed type in French', () => {
+    expect(toMarkdown(withType('Straw man'), { lang: 'fr', date })).toContain('### Homme de paille (minor)');
+  });
+
+  it('keeps the raw name in English, for an unknown type and for a hostile one', () => {
+    expect(toMarkdown(withType('Straw man'), { lang: 'en', date })).toContain('### Straw man (minor)');
+    expect(toMarkdown(withType('Invented type'), { lang: 'fr', date })).toContain('### Invented type (minor)');
+    expect(toMarkdown(withType('toString'), { lang: 'fr', date })).toContain('### toString (minor)');
+  });
+});

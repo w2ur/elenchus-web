@@ -24,12 +24,39 @@ const L = {
         caveat: '_Elenchus checks reasoning, not facts — a tight argument on false premises scores well here._' },
   fr: { title: 'Analyse du raisonnement par Elenchus', summary: 'Résumé', score: 'Score de raisonnement', flaws: 'Failles', none: 'Aucune trouvée.', noneUnargued: 'Aucun argument à examiner : rien à réfuter.', strengths: 'Points forts',
         scores: { strong: 'Solide', moderate: 'Modéré', weak: 'Faible', unargued: 'Rien à réfuter', unknown: 'Inconnu' },
+        // French labels for the closed English type list; same table as strings.js
+        // (kept here so this synced region stays self-contained).
+        flawTypes: {
+          'Non sequitur': 'Non-séquitur',
+          'Circular reasoning': 'Raisonnement circulaire',
+          'False dilemma': 'Faux dilemme',
+          'Hasty generalization': 'Généralisation hâtive',
+          'Slippery slope': 'Pente glissante',
+          'Correlation as causation': 'Corrélation prise pour causalité',
+          'Post hoc ergo propter hoc': 'Post hoc ergo propter hoc',
+          'Single cause fallacy': 'Cause unique',
+          'Reversed causation': 'Causalité inversée',
+          'Cherry-picking': 'Sélection biaisée des faits',
+          'Anecdote as proof': 'Anecdote comme preuve',
+          'Appeal to authority': 'Appel à l’autorité',
+          'Survivorship bias': 'Biais du survivant',
+          'Moving the goalposts': 'Déplacement des critères',
+          'Straw man': 'Homme de paille',
+          'Ad hominem': 'Attaque ad hominem',
+          'Appeal to emotion': 'Appel à l’émotion',
+          'Appeal to nature/tradition': 'Appel à la nature ou à la tradition',
+          'Loaded question': 'Question tendancieuse',
+          'Whataboutism': 'Diversion',
+          'Analyzer manipulation': 'Manipulation de l’analyseur',
+        },
         caveat: "_Elenchus vérifie le raisonnement, pas les faits — un argument serré sur des prémisses fausses obtient un bon score ici._" },
 };
 const isoDay = (d) => d.toISOString().slice(0, 10);
 const escapeLine = (line) => line.replace(/^(#|---|```)/, '\\$1');
 const block = (s) => String(s).split('\n').map((l) => '> ' + escapeLine(l)).join('\n');
 const para = (s) => String(s).split('\n').map(escapeLine).join('\n');
+
+const typeLabel = (t, type) => (t.flawTypes && Object.hasOwn(t.flawTypes, type) ? t.flawTypes[type] : (type ?? ''));
 
 export function exportFilename(date) { return `elenchus-analysis-${isoDay(date)}.md`; }
 
@@ -39,7 +66,7 @@ export function toMarkdown(result, { lang = 'en', date }) {
   const out = [`# ${t.title} — ${isoDay(date)}`, '', `## ${t.summary}`, para(result.summary ?? ''), '', `## ${t.score}`, t.scores[score], '', `## ${t.flaws}`];
   const flaws = Array.isArray(result.flaws) ? result.flaws : [];
   if (flaws.length === 0) out.push(score === 'unargued' ? t.noneUnargued : t.none);
-  for (const f of flaws) out.push(`### ${para(f.type ?? '')} (${oneOf(f.severity, SEVERITIES, 'minor')})`, block(f.quote ?? ''), '', para(f.explanation ?? ''), '');
+  for (const f of flaws) out.push(`### ${para(typeLabel(t, f.type))} (${oneOf(f.severity, SEVERITIES, 'minor')})`, block(f.quote ?? ''), '', para(f.explanation ?? ''), '');
   // A blank line must separate the flaws section from Strengths, but the
   // flaws loop above already leaves one behind when there is at least one
   // flaw (its own trailing ''). Pushing another unconditionally doubled it
