@@ -120,6 +120,24 @@ describe('SampleResult.astro', () => {
     const { frame } = await render(sample({ result: { summary: 's', score: 'strong', flaws: [], strengths: [] } }));
     expect(frame.querySelector('.no-flaws').textContent).toBe(strings.en.noFlaws);
     expect(frame.querySelector('.strengths-list')).toBeNull();
+    // No flaw, no streak: the stone strip is not drawn empty.
+    expect(frame.querySelector('.sample-streaks')).toBeNull();
+  });
+
+  // House v3 (« Le trait »): the flaws are drawn as gold streaks on a strip of
+  // the stone, one per flaw in the cards' order, each as long as its quote.
+  it('draws one streak per flaw on the stone, its length its quote\'s length', async () => {
+    const flaw = (type, quote) => ({ type, quote, explanation: 'e', severity: 'minor' });
+    const { frame } = await render(sample({
+      result: { summary: 's', score: 'weak', strengths: [], flaws: [flaw('A', 'x'.repeat(200)), flaw('B', 'x'.repeat(50))] },
+    }));
+    const list = frame.querySelector('ol.sample-streaks.house-stone');
+    expect(list).not.toBeNull();
+    expect(list.getAttribute('aria-label')).toBe(strings.en.streaksLabel);
+    const items = [...list.querySelectorAll('li')];
+    expect(items.map((li) => li.querySelector('.streak-type').textContent)).toEqual(['A', 'B']);
+    expect(items.map((li) => li.getAttribute('style'))).toEqual(['--len:100;--i:0', '--len:25;--i:1']);
+    for (const li of items) expect(li.querySelector('.house-streak').getAttribute('aria-hidden')).toBe('true');
   });
 
   describe('hostile fixture — the build-time path escapes and clamps like the live one', () => {

@@ -90,8 +90,8 @@ over from an opener window (`src/lib/handoff.js`) and COOP severs it. No
 `Layout.astro` renders, per language, pointing at `public/og-en.png` and
 `public/og-fr.png` (1200x630 screenshots of the front page's saved run). If
 the sample frame or the hero changes visibly, retake both: build, `astro
-preview`, and clip a 1200x630 region at y=392 of the full page at a 1200 wide
-viewport. `@astrojs/sitemap` (`astro.config.mjs`) writes `sitemap-index.xml`
+preview`, and clip a 1200x630 region of the full page at a 1200 wide viewport,
+starting 8px under the hero band (y=450 with the v3 band). `@astrojs/sitemap` (`astro.config.mjs`) writes `sitemap-index.xml`
 with en/fr alternates and filters out the redirected `/analyze` pages;
 `public/robots.txt` names it. `test/socialMeta.test.js` pins the tags and the
 built output.
@@ -105,15 +105,16 @@ Untilt house shell, an **adapted copy** of
 `untilt/client/src/styles/house.css` — read its header before touching it.
 Its `/* @geometry */` `:root` block is the one exception: copied
 byte-identical from untilt, never transformed. `src/styles/global.css` holds
-only what is Elenchus's own — the teal accent and the severity/score scale;
+only what is Elenchus's own — the gold accent and the severity/score scale;
 a shell token re-declared there fails `test/houseShell.test.js`.
 
 **The house shell's measured details live in the `elenchus-web-palette`
-skill: load it before touching `house.css`'s contour bloom or `@font-face`
+skill: load it before touching `house.css`'s streak or `@font-face`
 rules, `public/_headers`, the header's tool-chrome contract, or
 `vite.build.cssTarget`.** Two of them look like oversights and are not:
-`.is-settled` is defined and deliberately never applied here, and
-`vector-effect: non-scaling-stroke` on the bloom rings is load-bearing.
+the `#rub` filter is a zero-size SVG in `Layout.astro`, never
+`display:none`, and a streak is only ever drawn on `.house-stone` (gold is
+2.61:1 on the white bench, 5.64:1 on the stone).
 
 The surface tokens carry both the **names and the values** of the Untilt
 house shell in `untilt/client/src/styles/house.css`, so the two files can be
@@ -123,10 +124,12 @@ cross-repo drift check, so a rename on either side is invisible to the other
 suite and each copy pins itself. The
 severity/score scale comes from `~/Dev/elenchus/sidepanel/sidepanel.css`
 (light `--severity-minor` diverges for contrast: global.css header) and
-must never be folded into the house surface tokens. The one
-deliberate difference from the house is the accent colour — the portfolio
-hub assigns Elenchus the teal accent `#1E7A76` (`src/styles/global.css`),
-not `untilt.app`'s blue-grey. Stay in that teal family.
+must never be folded into the house surface tokens; each coloured badge
+reads its own scheme-paired ink token (`--on-score-*`), never a hex. The one
+deliberate difference from the house is the accent metal — Elenchus is gold
+(`#C8992F` fill with `--on-accent` ink, `--link` for text;
+`src/styles/global.css`), Doxa silver. Gold is never text and never a bare
+indicator on the white bench.
 
 The header follows the suite's tool-chrome contract (lockup · nav · theme ·
 language, in that fixed order). The self-hosted fonts are hand-copied from
@@ -159,8 +162,8 @@ errors) on production, every entry from `challenges.cloudflare.com`
 capture's console stays empty.
 
 The front page (`src/pages/index.astro` + `src/pages/fr/index.astro`) IS the
-analyzer: `<ToolHero>` (band, title, the two-line "does not fact-check"
-lede, chips), then `<Analyzer>` (input card: example chips, paste box,
+analyzer: `<ToolHero>` (the stone, the title, the "does not fact-check"
+lede), then `<Analyzer>` (input card: example chips, paste box,
 counter · free-tier line · Analyze, Turnstile under it; the saved run beside
 it from 1024px; results panel), then `<Landing>` (method band, a card per
 saved run). **`src/lib/samples.js` runs in page frontmatter only**: its
@@ -176,8 +179,8 @@ but now carry a `noindex` meta and a forced Netlify 301 to the front page
 `src/pages/bookmarklet.astro` + `src/pages/fr/bookmarklet.astro` over
 `src/components/BookmarkletInstall.astro`, and its built `javascript:` URL
 now targets the front page, not `/analyze`. `src/lib/clamp.js`,
-`src/lib/render.js`, `src/lib/strings.js` and `src/lib/emTitle.js` (the hero
-title's one-emphasised-word marker) hold the testable logic. **A hero band
+`src/lib/render.js`, `src/lib/strings.js` and `src/lib/streaks.js` (a
+saved run's streak lengths, each its quote's length) hold the testable logic. **A hero band
 goes in `Layout.astro`'s `<slot name="band" />`** (`<ToolHero slot="band">`),
 which renders between the header bar and `<main>` so the band bleeds to the
 viewport edge and carries the `--col` column inside itself — rendered in
@@ -203,7 +206,7 @@ scheme with `--chrome-flags="--blink-settings=preferredColorScheme=1"`
 where every contrast defect here has lived), and set
 `PUBLIC_TURNSTILE_SITE_KEY` to Cloudflare's `1x00000000000000000000AA` test
 key, never `.env.example`'s `replace-me`, which throws `TurnstileError
-400020` and costs a best-practices point. `'DM Sans'`/`'Instrument Sans'` use
+400020` and costs a best-practices point. `'Schibsted Grotesk'` uses
 `font-display: optional`, not `swap` — a metric-matched fallback was measured
 worse and must not be re-proposed on the strength of the calculation alone.
 

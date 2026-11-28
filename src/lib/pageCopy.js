@@ -28,20 +28,18 @@ export const landingCopy = {
     // now the analyzer, and CLAUDE.md's rule that this claim precede every
     // call to action means it belongs in the hero, above the paste box, not
     // in a heading further down a page that no longer opens with it.
-    heroEyebrow: 'For arguments',
-    // One italic word, as the house contract (§2) sets it: two read as a
-    // phrase in a switched face, not as the one word that carries the stress.
-    heroTitle: 'Does this argument *hold* up?',
+    // One style, no emphasised word (house v3, « Le trait »).
+    heroTitle: 'Does this argument hold up?',
     // Two lines at 1440 (owner decision 16, 2026-10-10), the "does not check
     // facts" claim still first. The false-premises caveat that used to close
     // this lede now sits next to the score (strings.js scoreCaveat), where a
-    // good score on a falsehood is actually read.
+    // good score on a falsehood is actually read. The last sentence is what
+    // the three hero chips used to say (v3 folded them into the lede).
     heroLede:
-      'Elenchus does not check facts. It checks whether each conclusion follows from what came before: circular reasoning, false dilemmas, unsupported leaps.',
-    heroChips: ['Any text', 'Nothing to install', 'No account'],
+      'Elenchus does not check facts. It checks whether each conclusion follows from what came before: circular reasoning, false dilemmas, unsupported leaps. Any text, nothing to install, no account.',
 
-    // The method band: four panels, each a contour drawing and one caption
-    // with one line under it. Product copy, truthful to the prompt
+    // The method band: four panels, each one caption with one line under
+    // it. Product copy, truthful to the prompt
     // (elenchus-proxy/src/prompt.mjs): it quotes each flaw, rates its
     // severity, and returns a three-level score plus strengths only when it
     // finds any (an empty list is valid), so no line promises them.
@@ -101,12 +99,10 @@ export const landingCopy = {
 
     // Voir le commentaire du bloc `en` : ce contenu vit désormais dans le
     // bandeau ToolHero (heroTitle/heroLede), pas dans un titre plus bas.
-    heroEyebrow: 'Pour les arguments',
-    // Un seul mot en italique (contrat maison §2). Espace insécable avant « ? ».
-    heroTitle: 'Cet argument *tient-il* debout\u00a0?',
+    // Un seul style, sans mot en relief (maison v3). Espace insécable avant « ? ».
+    heroTitle: 'Cet argument tient-il debout\u00a0?',
     heroLede:
-      'Elenchus ne vérifie pas les faits. Il examine si chaque conclusion découle de ce qui la précède : raisonnement circulaire, faux dilemmes, sauts non justifiés.',
-    heroChips: ['Tout texte', 'Rien à installer', 'Sans compte'],
+      'Elenchus ne vérifie pas les faits. Il examine si chaque conclusion découle de ce qui la précède : raisonnement circulaire, faux dilemmes, sauts non justifiés. Tout texte, rien à installer, sans compte.',
 
     methodHeading: 'Comment il lit un texte',
     method: [

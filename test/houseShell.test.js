@@ -48,18 +48,20 @@ const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
 // v0.2 rename. There is no cross-repo drift check and no sync script; a silent
 // divergence is the failure mode, so each copy pins itself.
 const HOUSE_LIGHT = {
-  '--bg': '#F8F9FB',
+  '--bg': '#FFFFFF',
   '--bg-card': '#FFFFFF',
-  '--text': '#1A1D23',
-  '--muted': '#5C6370',
-  '--line': '#D2D7DF',
+  '--text': '#16191A',
+  '--muted': '#545C60',
+  '--line': '#D5DADC',
+  '--stone-rim': '#24292B',
 };
 const HOUSE_DARK = {
-  '--bg': '#0F1117',
-  '--bg-card': '#1A1D25',
-  '--text': '#ECEEF2',
-  '--muted': '#94A3B8',
-  '--line': '#2F333D',
+  '--bg': '#0E1011',
+  '--bg-card': '#171A1B',
+  '--text': '#E6E9EA',
+  '--muted': '#9AA3A8',
+  '--line': '#2C3234',
+  '--stone-rim': '#4A5357',
 };
 
 // The shell lives in house.css; global.css keeps only Elenchus's own accent
@@ -131,10 +133,10 @@ describe('house shell', () => {
   // assertions can and do go red — proven below by breaking the slice bounds
   // on purpose (see the fix report for the before/after run).
   it('the two blocks are actually separated — the guard is not vacuous', () => {
-    expect(light).toMatch(/--bg:\s*#f8f9fb;/i);
-    expect(light).not.toMatch(/--bg:\s*#0f1117;/i);
+    expect(light).toMatch(/--bg:\s*#ffffff;/i);
+    expect(light).not.toMatch(/--bg:\s*#0e1011;/i);
     expect(dark).toMatch(/prefers-color-scheme:\s*dark/);
-    expect(dark).toMatch(/--bg:\s*#0f1117;/i);
+    expect(dark).toMatch(/--bg:\s*#0e1011;/i);
   });
 
   // Assert the EXACT url per language, not a prefix. The prefix version of
@@ -163,9 +165,8 @@ describe('house shell', () => {
   });
 
   // The header tool name is the first place --accent would be used as TEXT,
-  // and --accent has never cleared AA in light mode as text (v2's #1E7A76 on
-  // the house --bg #F8F9FB is 4.86:1 on the page but 3.73:1 on its own /20
-  // tint, against a 4.5:1 floor at the 1rem/600 the header inherits).
+  // and --accent has never cleared AA in light mode as text (v3's gold fill is
+  // 2.61:1 on the white page, against a 4.5:1 floor).
   // axe-core on the built page caught the original defect; this is the pin
   // that stops it coming back.
   it('the header tool name uses --link, never --accent', () => {
@@ -295,23 +296,39 @@ describe('the contract header', () => {
   });
 });
 
-describe('the v2 shell', () => {
-  it('declares the three invariant tokens once and never under any dark block', () => {
-    for (const [t, v] of [['--face-display', "'Instrument Serif', 'Instrument Serif Fallback', Georgia, serif"], ['--hero-fg', '#FFFFFF'], ['--hero-muted', 'rgba\\(255, 255, 255, 0\\.82\\)']]) {
-      expect(light).toMatch(new RegExp(`${t}:\\s*${v};`));
+// v3 (« Le trait », 2026-11-28): the four scheme-invariant tokens. The stone
+// and the ink on it are the same in both schemes (12.38:1 and 5.73:1, pinned
+// below), and the house has one family.
+const INVARIANTS = [
+  ['--face-display', "'Schibsted Grotesk', 'Helvetica Neue', Arial, sans-serif"],
+  ['--stone', '#24292B'],
+  ['--hero-fg', '#E9ECEC'],
+  ['--hero-muted', '#9AA3A8'],
+];
+
+describe('the v3 shell', () => {
+  it('declares the four invariant tokens once and never under any dark block', () => {
+    for (const [t, v] of INVARIANTS) {
+      expect(light).toContain(`${t}: ${v};`);
       expect(dark).not.toMatch(new RegExp(`${t}:`));
+      expect(houseRules.match(new RegExp(`${t}:`, 'g')) ?? []).toHaveLength(1);
     }
   });
-  it('ships Instrument Serif with the metric fallback, under budget', () => {
-    const a = statSync('public/fonts/instrument-serif-latin.woff2').size, b = statSync('public/fonts/instrument-serif-italic-latin.woff2').size;
-    expect(a + b).toBeLessThan(60_000);
-    expect(houseCss).toMatch(/font-family:\s*'Instrument Serif';\s*font-style:\s*normal;[^}]*instrument-serif-latin\.woff2/);
-    expect(houseCss).toMatch(/font-family:\s*'Instrument Serif Fallback';[^}]*local\('Georgia'\);[^}]*size-adjust:/);
-    expect(readFileSync('public/fonts/OFL.txt', 'utf-8')).toMatch(/Copyright 2022 The Instrument Serif Project Authors/);
+  it('ships Schibsted Grotesk alone, under a filename no earlier face used, under budget', () => {
+    // /fonts/* is cached immutable at the edge (public/_headers), so a new
+    // face takes a new name: never new bytes at an old one.
+    expect(statSync('public/fonts/schibsted-grotesk-latin.woff2').size).toBeLessThan(60_000);
+    expect(houseCss).toMatch(/font-family:\s*'Schibsted Grotesk';\s*font-style:\s*normal;\s*font-weight:\s*400 800;[^}]*schibsted-grotesk-latin\.woff2/);
+    expect(readFileSync('public/fonts/OFL-schibsted-grotesk.txt', 'utf-8')).toMatch(/Copyright 2023 The Schibsted-Grotesk Project Authors/);
+    // One @font-face, and the retired faces are gone from the stylesheets
+    // and from public/fonts/ (a file left there would still be served).
+    expect(houseRules.match(/@font-face/g) ?? []).toHaveLength(1);
+    expect(stripComments(css + houseCss)).not.toMatch(/Instrument|DM Sans|Georgia/);
+    expect(readdirSync('public/fonts').sort()).toEqual(['OFL-schibsted-grotesk.txt', 'schibsted-grotesk-latin.woff2']);
   });
   it('explicit theme classes override the media query in both directions', () => {
-    expect(houseCss).toMatch(/:root\.dark\s*\{[^}]*--bg:\s*#0F1117;/i);
-    expect(houseCss).toMatch(/:root\.light\s*\{[^}]*--bg:\s*#F8F9FB;/i);
+    expect(houseCss).toMatch(/:root\.dark\s*\{[^}]*--bg:\s*#0E1011;/i);
+    expect(houseCss).toMatch(/:root\.light\s*\{[^}]*--bg:\s*#FFFFFF;/i);
     // the class blocks come AFTER the media query, so order never decides
     expect(houseCss.indexOf(':root.dark {')).toBeGreaterThan(houseCss.indexOf('@media (prefers-color-scheme: dark)'));
   });
@@ -331,7 +348,7 @@ describe('the v2 shell', () => {
     }
   });
   it('the shell still carries no per-tool token', () => {
-    for (const t of ['--accent', '--on-accent', '--accent-hover', '--band', '--link', '--link-hover']) expect(houseCss).not.toMatch(new RegExp(`${t}:`));
+    for (const t of ['--accent', '--on-accent', '--accent-hover', '--band', '--link', '--link-hover', '--streak']) expect(houseCss).not.toMatch(new RegExp(`${t}:`));
   });
 });
 
@@ -389,21 +406,21 @@ describe('explicit theme classes restate every media-query token (derived, not h
     expect(setsEqual(declaredTokens(gExplicitDark), declaredTokens(gDarkMedia))).toBe(true);
   });
 
-  it('global.css :root.light declares exactly the top-level :root tokens, minus --band', () => {
-    // --band is scheme-invariant by design (declared once, never
-    // overridden) and is deliberately absent from :root.light too.
-    const rootMinusBand = minus(declaredTokens(gRoot), ['--band']);
-    expect(setsEqual(declaredTokens(gExplicitLight), rootMinusBand)).toBe(true);
+  it('global.css :root.light declares exactly the top-level :root tokens', () => {
+    // --band was the one scheme-invariant tool token; v3 retired it for the
+    // shell's --stone, so the two sets are now equal with nothing subtracted.
+    expect(declaredTokens(gRoot).has('--band')).toBe(false);
+    expect(setsEqual(declaredTokens(gExplicitLight), declaredTokens(gRoot))).toBe(true);
   });
 
   it('house.css :root.dark declares exactly the tokens the dark media block declares', () => {
     expect(setsEqual(declaredTokens(explicitDark), declaredTokens(dark))).toBe(true);
   });
 
-  it('house.css :root.light declares exactly the top-level :root tokens, minus the three invariants', () => {
-    // --face-display / --hero-fg / --hero-muted are scheme-invariant (see
-    // 'the v2 shell' above) and deliberately absent from :root.light too.
-    const rootMinusInvariants = minus(declaredTokens(light), ['--face-display', '--hero-fg', '--hero-muted']);
+  it('house.css :root.light declares exactly the top-level :root tokens, minus the invariants', () => {
+    // The INVARIANTS (see 'the v3 shell' above) are scheme-invariant and
+    // deliberately absent from :root.light too.
+    const rootMinusInvariants = minus(declaredTokens(light), INVARIANTS.map(([t]) => t));
     expect(setsEqual(declaredTokens(explicitLight), rootMinusInvariants)).toBe(true);
   });
 });
@@ -418,6 +435,10 @@ const STATUS = {
   '--score-strong': ['#16a34a', '#4ade80'],
   '--score-moderate': ['#d97706', '#fbbf24'],
   '--score-weak': ['#dc2626', '#f87171'],
+  '--score-strong-text': ['#15803d', '#4ade80'],
+  '--on-score-strong': ['#16191A', '#16191A'],
+  '--on-score-moderate': ['#16191A', '#16191A'],
+  '--on-score-weak': ['#FFFFFF', '#16191A'],
 };
 // Regression (task E2 fix round 1): light --severity-minor was the
 // extension's #d97706, used as TEXT on .flaw-severity.minor and
@@ -451,13 +472,18 @@ describe('status scale tokens, both schemes', () => {
   }
 });
 
+// Elenchus gold, v3 (« Le trait »). The fill and its ink are the same in both
+// schemes; only the text colour (--link) and its hover move with the scheme.
 const TOOL = {
-  '--accent': ['#1E7A76', '#5FC2BC'],
-  '--on-accent': ['#FFFFFF', '#0F1117'],
-  '--accent-hover': ['#176763', '#7FD0CB'],
-  '--link': ['#176763', '#5FC2BC'],
-  '--link-hover': ['#0F5552', '#7FD0CB'],
+  '--accent': ['#C8992F', '#C8992F'],
+  '--on-accent': ['#1B1710', '#1B1710'],
+  '--accent-hover': ['#D4A747', '#D4A747'],
+  '--link': ['#7C5B0E', '#E3BE5F'],
+  '--link-hover': ['#5F450A', '#EDD08A'],
 };
+// Every hex the house has retired: the v1 teal, the v2 teal ramp and its
+// band, and the v2 dark ground that was also the cover and the badge ink.
+const RETIRED_HEX = /4F8A8B|3D6D6E|6FB3B4|8EC4C5|1E7A76|176763|5FC2BC|0F5552|7FD0CB|0F1117/i;
 
 describe('Elenchus tokens, both schemes', () => {
   for (const [t, [l, d]] of Object.entries(TOOL)) {
@@ -466,35 +492,67 @@ describe('Elenchus tokens, both schemes', () => {
       expect(toolDark).toMatch(new RegExp(`${t}:\\s*${d};`, 'i'));
     });
   }
-  it('--band is declared once and never overridden', () => {
-    expect(toolLight).toMatch(/--band:\s*#176763;/i);
-    expect(toolDark).not.toMatch(/--band:/);
+  it('--band is retired: the band is the shell\'s stone', () => {
+    expect(css).not.toMatch(/--band\b/);
   });
-  it('the retired teal is gone from every stylesheet and the favicon', () => {
-    for (const src of [css, houseCss, readFileSync('public/favicon.svg', 'utf-8')]) expect(src).not.toMatch(/4F8A8B|3D6D6E|6FB3B4|8EC4C5/i);
+  it('the retired hexes are gone from every stylesheet, the favicon and the components', () => {
+    const components = readdirSync(join(__dirname, '../src/components')).map((f) => readFileSync(join(__dirname, '../src/components', f), 'utf-8'));
+    for (const src of [css, houseCss, layout, readFileSync('public/favicon.svg', 'utf-8'), ...components]) expect(src).not.toMatch(RETIRED_HEX);
+  });
+  it('not vacuous: the retired pattern matches each value it names', () => {
+    for (const h of ['#1E7A76', '#176763', '#5FC2BC', '#0F5552', '#7FD0CB', '#0f1117', '#4F8A8B']) expect(h).toMatch(RETIRED_HEX);
   });
 });
 
 describe('every text token clears 4.5:1 on its darkest surface, both schemes', () => {
   const tint = (fg, bg, a) => '#' + [1,3,5].map((i) => Math.round(a*parseInt(fg.slice(i,i+2),16) + (1-a)*parseInt(bg.slice(i,i+2),16)).toString(16).padStart(2,'0')).join('');
+  const [L, D] = [HOUSE_LIGHT, HOUSE_DARK];
   const ROWS = [
-    ['--link light on its /20 over the page', '#176763', tint('#1E7A76', '#F8F9FB', .2)],
-    ['--link light on a card', '#176763', '#FFFFFF'],
-    ['--link dark on its /20 over a card', '#5FC2BC', tint('#5FC2BC', '#1A1D25', .2)],
-    ['--link-hover light on a card', '#0F5552', '#FFFFFF'],
-    ['--link-hover dark on the page', '#7FD0CB', '#0F1117'],
-    ['--on-accent light on --accent', '#FFFFFF', '#1E7A76'],
-    ['--on-accent light on --accent-hover', '#FFFFFF', '#176763'],
-    ['--on-accent dark on --accent', '#0F1117', '#5FC2BC'],
-    ['--on-accent dark on --accent-hover', '#0F1117', '#7FD0CB'],
-    ['--hero-fg on --band', '#FFFFFF', '#176763'],
-    ['--hero-muted on --band', tint('#FFFFFF', '#176763', .82), '#176763'],
+    ['--link light on its accent /20 over a card', TOOL['--link'][0], tint(TOOL['--accent'][0], L['--bg-card'], .2)],
+    ['--link light on a card', TOOL['--link'][0], L['--bg-card']],
+    ['--link dark on its accent /20 over a card', TOOL['--link'][1], tint(TOOL['--accent'][1], D['--bg-card'], .2)],
+    ['--link dark on the page', TOOL['--link'][1], D['--bg']],
+    ['--link-hover light on a card', TOOL['--link-hover'][0], L['--bg-card']],
+    ['--link-hover dark on the page', TOOL['--link-hover'][1], D['--bg']],
+    ['--on-accent on --accent', TOOL['--on-accent'][0], TOOL['--accent'][0]],
+    ['--on-accent on --accent-hover', TOOL['--on-accent'][0], TOOL['--accent-hover'][0]],
+    ['--hero-fg on --stone', '#E9ECEC', '#24292B'],
+    ['--hero-muted on --stone', '#9AA3A8', '#24292B'],
+    ['--muted light on a card', L['--muted'], L['--bg-card']],
+    ['--muted dark on a card', D['--muted'], D['--bg-card']],
+    ['--score-strong-text light on a card', '#15803d', L['--bg-card']],
+    ['--score-strong-text dark on a card', '#4ade80', D['--bg-card']],
   ];
   for (const [name, fg, bg] of ROWS) it(name, () => expect(ratio(fg, bg)).toBeGreaterThanOrEqual(4.5));
-  it('the retired values fail the same sum — not vacuous', () => {
+  it('the retired and refused values fail the same sum — not vacuous', () => {
     expect(ratio('#FFFFFF', '#4F8A8B')).toBeLessThan(4.5);
-    expect(ratio('#1E7A76', tint('#1E7A76', '#F8F9FB', .2))).toBeLessThan(4.5);
     expect(ratio('#FFFFFF', '#5FC2BC')).toBeLessThan(4.5);
+    // White on the gold fill, and the gold fill as text: why --on-accent is
+    // ink and why text takes --link.
+    expect(ratio('#FFFFFF', TOOL['--accent'][0])).toBeLessThan(4.5);
+    expect(ratio(TOOL['--accent'][0], L['--bg'])).toBeLessThan(4.5);
+    // The green fill as text: why the no-flaws line reads --score-strong-text.
+    expect(ratio('#16a34a', L['--bg-card'])).toBeLessThan(4.5);
+  });
+});
+
+// A streak carries a quantity (its length), so it is a graphic that must
+// clear 3:1 against what it is drawn on. Gold does on the stone and does not
+// on the white bench, which is why every streak sits on .house-stone.
+describe('the streak is drawn on the stone, where the gold clears 3:1', () => {
+  it('gold on the stone clears 3:1, and the stone has no scheme to lose it in', () => {
+    expect(ratio(TOOL['--accent'][0], '#24292B')).toBeGreaterThanOrEqual(3);
+  });
+  it('the must-fail twin: gold on the white bench does not', () => {
+    expect(ratio(TOOL['--accent'][0], HOUSE_LIGHT['--bg'])).toBeLessThan(3);
+  });
+  it('every streak in the markup sits inside a .house-stone', () => {
+    const sample = readFileSync(join(__dirname, '../src/components/SampleResult.astro'), 'utf-8');
+    for (const [name, src] of [['SampleResult.astro', sample], ['Analyzer.astro', analyzer]]) {
+      const streaks = src.match(/class="house-streak[^"]*"/g) ?? [];
+      expect(streaks.length, name).toBeGreaterThan(0);
+      expect(src, name).toMatch(/class="[^"]*house-stone[^"]*"[^>]*>[\s\S]*?class="house-streak/);
+    }
   });
 });
 
@@ -537,103 +595,98 @@ describe('fills carry the paired ink, never a bare white (item 3, widened)', () 
 
 // Item 5: .score-badge.strong/.moderate/.weak carried a bare `color: #fff`
 // each, which measured 1.67-1.74:1 in dark (the dark fills are pale:
-// #4ade80/#fbbf24/#f87171). Ink is per scheme, not per variant, because the
-// light fills split two ways: --score-weak (#dc2626) clears 4.5:1 with
-// white, but --score-strong (#16a34a, white 3.30:1) and --score-moderate
-// (#d97706, white 3.19:1) do not and need ink instead.
+// #4ade80/#fbbf24/#f87171). Since v3 each fill reads its own scheme-paired
+// ink token (--on-score-*), so the ratios below are computed from STATUS —
+// the very values the token blocks are pinned to — in both schemes.
 describe('score-badge ink pairs per scheme, both directions verified by ratio', () => {
-  const ROWS = [
-    ['light .strong: ink on --score-strong', '#0F1117', '#16a34a'],
-    ['light .moderate: ink on --score-moderate', '#0F1117', '#d97706'],
-    ['light .weak: white on --score-weak', '#FFFFFF', '#dc2626'],
-    ['dark .strong: ink on --score-strong', '#0F1117', '#4ade80'],
-    ['dark .moderate: ink on --score-moderate', '#0F1117', '#fbbf24'],
-    ['dark .weak: ink on --score-weak', '#0F1117', '#f87171'],
-  ];
-  for (const [name, fg, bg] of ROWS) {
-    it(name, () => expect(ratio(fg, bg)).toBeGreaterThanOrEqual(4.5));
+  for (const v of ['strong', 'moderate', 'weak']) {
+    for (const [scheme, i] of [['light', 0], ['dark', 1]]) {
+      it(`${scheme} .${v}: --on-score-${v} on --score-${v}`, () => {
+        expect(ratio(STATUS[`--on-score-${v}`][i], STATUS[`--score-${v}`][i])).toBeGreaterThanOrEqual(4.5);
+      });
+    }
   }
 
-  it('the must-fail twin: white on light --score-strong is not vacuous', () => {
-    expect(ratio('#FFFFFF', '#16a34a')).toBeLessThan(4.5);
+  it('the must-fail twins: white on light --score-strong, ink on light --score-weak', () => {
+    expect(ratio('#FFFFFF', STATUS['--score-strong'][0])).toBeLessThan(4.5);
+    expect(ratio(HOUSE_LIGHT['--text'], STATUS['--score-weak'][0])).toBeLessThan(4.5);
   });
 
-  it('the base rule sets the ink default, .weak overrides to white in light and back to ink in dark', () => {
-    expect(ruleBody(css, '.score-badge {')).toMatch(/color:\s*#0F1117/i);
-    expect(ruleBody(css, '.score-badge.weak {')).toMatch(/color:\s*#fff\b/i);
-    // The dark override lives inside the prefers-color-scheme media block
-    // and the explicit :root.dark class, mirroring how every other
-    // scheme-dependent value in this file is doubled (theme.js's file
-    // header explains why an explicit choice needs its own copy).
-    const darkSection = css.slice(css.indexOf('@media (prefers-color-scheme: dark)'));
-    expect(darkSection).toMatch(/\.score-badge\.weak\s*\{[^}]*color:\s*#0F1117/is);
-    const explicitDarkSection = css.slice(css.indexOf(':root.dark {'));
-    expect(explicitDarkSection).toMatch(/\.score-badge\.weak\s*\{[^}]*color:\s*#0F1117/is);
+  it('every coloured badge reads its ink token, and no badge rule carries a colour literal', () => {
+    for (const v of ['strong', 'moderate', 'weak']) {
+      const body = ruleBody(css, `.score-badge.${v} {`);
+      expect(body).toMatch(new RegExp(`background:\\s*var\\(--score-${v}\\)`));
+      expect(body).toMatch(new RegExp(`color:\\s*var\\(--on-score-${v}\\)`));
+    }
+    const rules = stripComments(css);
+    const screen = rules.slice(0, rules.indexOf('@media print'));
+    for (const rule of screen.match(/[^{}]*\.score-badge[^{]*\{[^}]*\}/g) ?? []) {
+      expect(rule).not.toMatch(/color:\s*#[0-9a-f]{3,6}\b/i);
+    }
   });
 });
 
 
 // Regression: the wait used to be a generic border spinner, shared with
-// nothing. It is now the house contour bloom — the same five paths untilt's
-// ContourBloom.tsx and the extension's sidepanel.html carry, so the suite
-// looks like one product while it waits.
-describe('the wait is the contour bloom', () => {
-  it('renders five rings inside the loading block', () => {
-    const block = analyzer.slice(
-      analyzer.indexOf('<div id="loading-state"'),
-      analyzer.indexOf('<div id="error-state"'),
-    );
-    expect(block).toMatch(/class="house-bloom"/);
-    expect(block.match(/class="house-bloom-ring"/g) ?? []).toHaveLength(5);
+// nothing; then the contour bloom. Since v3 (« Le trait ») it is the house's
+// waiting streak: one gold streak rubbed on a small stone, loop after loop,
+// the same gesture untilt.app and the extension side panel make.
+describe('the wait is the waiting streak', () => {
+  const block = analyzer.slice(
+    analyzer.indexOf('<div id="loading-state"'),
+    analyzer.indexOf('<div id="error-state"'),
+  );
+
+  it('renders one waiting streak on a stone inside the loading block', () => {
+    expect(block).toMatch(/class="wait-stone house-stone"/);
+    expect(block.match(/class="house-streak house-streak-wait"/g) ?? []).toHaveLength(1);
+    expect(block).not.toMatch(/house-bloom/);
   });
 
-  it('the bloom is decorative — the status announcement is the wrapper', () => {
+  it('the streak is decorative — the status announcement is the wrapper', () => {
     // Same split the extension sidepanel uses: one stable role="status"
     // sentence, and the drawing aria-hidden so it is not announced twice.
-    const block = analyzer.slice(
-      analyzer.indexOf('<div id="loading-state"'),
-      analyzer.indexOf('<div id="error-state"'),
-    );
     expect(block).toMatch(/<div id="loading-state" role="status"/);
-    expect(block).toMatch(/<svg class="house-bloom"[^>]*aria-hidden="true"/);
+    expect(block).toMatch(/<div class="wait-stone house-stone" aria-hidden="true">/);
   });
 
-  it('the spinner is gone from the stylesheet, not just from the markup', () => {
-    expect(stripComments(css)).not.toMatch(/\.spinner|@keyframes\s+spin\b/);
+  it('the spinner and the bloom are gone from the stylesheets, not just from the markup', () => {
+    expect(stripComments(css)).not.toMatch(/\.spinner|@keyframes\s+spin\b|house-bloom/);
+    expect(houseRules).not.toMatch(/house-bloom|bloom-draw|is-settled/);
     expect(analyzer).not.toMatch(/class="spinner"/);
   });
 
-  it('the ring stroke is pinned to device pixels', () => {
-    // A 400-unit viewBox rendered at 64px scales stroke-width down by 6.25x:
-    // 1.5 user units became a 0.24px haze upstream before this was added.
-    const rule = houseRules.slice(houseRules.indexOf('.house-bloom-ring {'));
-    expect(rule.slice(0, rule.indexOf('}'))).toMatch(/vector-effect:\s*non-scaling-stroke/);
+  it('the rough edge is the one #rub filter, drawn once per page by the layout', () => {
+    expect(ruleBody(houseRules, '.house-streak {')).toMatch(/filter:\s*url\(#rub\)/);
+    expect(layout.match(/<filter id="rub"/g) ?? []).toHaveLength(1);
+    expect(layout).toMatch(/<feTurbulence [^>]*baseFrequency="0\.9 0\.06"/);
+    // Never display:none: an SVG removed from rendering takes its filter with it.
+    expect(layout).toMatch(/<svg width="0" height="0" style="position:absolute" aria-hidden="true"/);
   });
 
   it('it loops and never fills — no progress vocabulary', () => {
     // The Elenchus principle, held by every surface: name the method, never
     // progress. A determinate indicator here would claim a measurement that
     // does not exist.
-    expect(houseRules).toMatch(/animation:\s*bloom-draw 3s ease-in-out infinite/);
+    expect(houseRules).toMatch(/animation:\s*house-rub-wait 1\.4s ease-in-out infinite/);
     expect(houseRules).not.toMatch(/<progress|role="progressbar"/);
   });
 
-  it('reduced motion stops the loop and leaves the drawing complete', () => {
+  it('reduced motion draws every streak whole and static', () => {
     const rm = houseRules.slice(houseRules.lastIndexOf('@media (prefers-reduced-motion'));
-    expect(rm).toMatch(/\.house-bloom-ring\s*\{\s*animation:\s*none/);
-    // dashoffset 0 is the RESTING value, so the clamp leaves full rings
-    // rather than a blank box.
-    const ring = houseRules.slice(houseRules.indexOf('.house-bloom-ring {'));
-    expect(ring.slice(0, ring.indexOf('}'))).toMatch(/stroke-dashoffset:\s*0;/);
+    expect(rm).toMatch(/\.house-streak,\s*\.house-streak-wait\s*\{\s*animation:\s*none/);
+    // No animation means no clip-path at all: the streak's resting state is
+    // the whole bar, not a blank.
+    expect(ruleBody(houseRules, '.house-streak {')).not.toMatch(/clip-path/);
   });
 });
 
 
 // Regression: public/favicon.svg was the Astro starter's rocket logo, shipped
-// untouched from `npm create astro` until v0.2 — the one surface in the suite
-// still wearing another product's mark. It is now the house contour in
-// Elenchus teal, the same drawing as untilt's favicon and the extension's icon.
-describe('regression: the favicon is the house contour, not the Astro logo', () => {
+// untouched from `npm create astro` until v0.2; then the house contour in
+// teal. Since v3 it is the stone carrying one gold streak, the same drawing as
+// the extension's icon.
+describe('regression: the favicon is the stone with a gold streak, not the Astro logo', () => {
   const favicon = readFileSync(join(__dirname, '../public/favicon.svg'), 'utf-8');
 
   it('is not the Astro starter logo', () => {
@@ -641,11 +694,10 @@ describe('regression: the favicon is the house contour, not the Astro logo', () 
     expect(favicon).not.toMatch(/M50\.4 78\.5/);
   });
 
-  it('carries the house rounded rect and two teal contours', () => {
-    expect(favicon).toMatch(/<rect width="512" height="512" rx="108" fill="#0F1117"\/>/);
-    expect(favicon.match(/<path d="M256 /g) ?? []).toHaveLength(2);
-    expect(favicon).toMatch(/stroke="#1E7A76"/);
-    expect(favicon).toMatch(/stroke="#5FC2BC"/);
+  it('is the stone, with exactly one gold streak and no contour', () => {
+    expect(favicon).toMatch(/<rect width="512" height="512" rx="\d+" fill="#24292B"\/>/);
+    expect(favicon.match(/fill="#C8992F"/g) ?? []).toHaveLength(1);
+    expect(favicon).not.toMatch(/<path /);
   });
 
   it('both icon files are declared, so neither is left to a browser probe', () => {
@@ -698,15 +750,28 @@ describe('the front page is the analyzer', () => {
     expect(copy).toMatch(/heroLede:\s*'Elenchus ne vérifie pas les faits/);
   });
 
-  it('the hero title carries one emphasised word per language', () => {
+  // House v3: hero titles are set in one style. The `*word*` marker and the
+  // emTitle helper that turned it into <em> are both gone, so a stray star
+  // would now print literally.
+  it('the hero title carries no emphasis marker in either language', () => {
     const copy = readFileSync(join(__dirname, '../src/lib/pageCopy.js'), 'utf-8');
     const matches = [...copy.matchAll(/heroTitle:\s*'([^']+)'/g)];
     expect(matches.length).toBe(2);
-    for (const m of matches) expect((m[1].match(/\*/g) ?? []).length).toBe(2);
-    // ONE word, not a phrase (house contract §2; design audit 2026-10-09
-    // found "*hold up?*"): no whitespace inside the marker.
-    for (const m of matches) expect(m[1]).toMatch(/\*[^*\s]+\*/);
+    for (const m of matches) expect(m[1]).not.toMatch(/\*/);
+    const hero = readFileSync(join(__dirname, '../src/components/ToolHero.astro'), 'utf-8');
+    expect(hero).not.toMatch(/set:html|emTitle|<em/);
+    expect(hero).toMatch(/<h1 id="hero-title">\{title\}<\/h1>/);
     expect(ruleBody(css, '.tool-hero h1 {')).toMatch(/text-wrap:\s*balance/);
+    expect(ruleBody(css, '.tool-hero h1 {')).toMatch(/font-weight:\s*800/);
+  });
+
+  it('the band carries the title and the lede, nothing else', () => {
+    const hero = readFileSync(join(__dirname, '../src/components/ToolHero.astro'), 'utf-8');
+    // The markup, not the frontmatter comment that explains what left it.
+    const markup = hero.slice(hero.lastIndexOf('---'));
+    expect(markup).not.toMatch(/eyebrow|chips|<svg|<ul/);
+    for (const src of [indexPage, frIndexPage]) expect(src).not.toMatch(/heroEyebrow|heroChips/);
+    expect(stripComments(css)).not.toMatch(/\.chips|tool-hero-rings/);
   });
 
   it('/analyze is a forced 301 to the root in both languages, query preserved (no explicit query in the rule)', () => {
@@ -791,22 +856,10 @@ describe('the front page is the analyzer', () => {
 // comment for the numbers and the (rejected) metric-matched-fallback
 // alternative.
 describe('the front page does not reflow its own form when fonts finish loading', () => {
-  it('DM Sans and Instrument Sans are font-display: optional, so neither can swap in after first paint', () => {
-    // Every @font-face block for these two families (DM Sans has one for
-    // normal, one for italic) — indexOf-then-slice on the first occurrence
-    // alone would leave the italic rule uncovered.
-    for (const family of ["'DM Sans'", "'Instrument Sans'"]) {
-      const blocks = [...houseCss.matchAll(new RegExp(`font-family: ${family};[\\s\\S]*?\\}`, 'g'))];
-      expect(blocks.length).toBeGreaterThan(0);
-      for (const [face] of blocks) expect(face).toMatch(/font-display:\s*optional/);
-    }
-  });
-
-  it("Instrument Serif keeps font-display: swap — it already carries a metric-matched fallback face", () => {
-    const block = houseCss.slice(houseCss.indexOf("font-family: 'Instrument Serif';"));
-    const face = block.slice(0, block.indexOf('}'));
-    expect(face).toMatch(/font-display:\s*swap/);
-    expect(houseCss).toMatch(/font-family:\s*'Instrument Serif Fallback'/);
+  it('the house face is font-display: optional, so it cannot swap in after first paint', () => {
+    const blocks = [...houseCss.matchAll(/font-family: 'Schibsted Grotesk';[\s\S]*?\}/g)];
+    expect(blocks.length).toBe(1);
+    expect(blocks[0][0]).toMatch(/font-display:\s*optional/);
   });
 
   it('the Turnstile widget reserves its own box so mounting cannot push the Landing block down', () => {
@@ -831,7 +884,11 @@ describe('the paste box keeps a focus ring without :has()', () => {
     const i = css.indexOf('@supports not selector(:has(*))');
     expect(i).toBeGreaterThan(-1);
     const block = css.slice(i, css.indexOf('}\n}', i) + 3);
-    expect(block).toMatch(/textarea#text-input:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--accent\)/);
+    // --link, not --accent: the gold fill is 2.61:1 on the white bench, under
+    // the 3:1 a focus indicator needs.
+    expect(block).toMatch(/textarea#text-input:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--link\)/);
+    expect(ruleBody(css, '.input-card:has(#text-input:focus) {')).toMatch(/outline:\s*2px solid var\(--link\)/);
+    expect(stripComments(css)).not.toMatch(/outline:[^;]*var\(--accent\)/);
     // After the rule that removes the outline, so it wins at equal specificity.
     expect(i).toBeGreaterThan(css.indexOf('textarea#text-input:focus {'));
   });
@@ -860,12 +917,12 @@ describe('print: a printed RESULT carries the analysis, not the whole site', () 
     // Regression: :root.dark survives onto the printed page (the browser's
     // print dialog does not re-decide prefers-color-scheme against the
     // page's own explicit-choice class), so without this a dark-mode
-    // reader printed ~#ECEEF2 text on an unprinted dark background — ~1.1:1.
+    // reader printed the dark --text on an unprinted dark background — ~1.1:1.
     // Lives in house.css, not global.css's print block: --text/--bg/etc. are
     // shell tokens, and only house.css may declare them (see the "no shell
     // token re-declared in global.css" guard elsewhere in this file).
     const housePrint = houseCss.slice(houseCss.indexOf('@media print'));
-    expect(housePrint).toMatch(/:root[^{]*:root\.dark[^{]*:root\.light[^{]*\{[^}]*--text:\s*#1A1D23/);
+    expect(housePrint).toMatch(/:root[^{]*:root\.dark[^{]*:root\.light[^{]*\{[^}]*--text:\s*#16191A/);
   });
 
   it('the score-badge/flaw-severity print ink rule outranks the modifier classes it must override', () => {
@@ -885,29 +942,17 @@ describe('print: a printed RESULT carries the analysis, not the whole site', () 
   });
 });
 
-// Sub-project A (spec §6): ONE eyebrow, not two. The hero's own copy of the
-// type treatment folded into the shared `.eyebrow` rule; what stays scoped to
-// the band is the tint (--hero-muted), which is the only part of it that is
-// about riding on a dark fill.
-describe('the eyebrow follows the house contract (§2: Instrument Sans, uppercase)', () => {
-  it('is declared once, and reads its size from the geometry token', () => {
-    expect(css.match(/\.eyebrow\s*\{/g) ?? []).toHaveLength(1);
-    const rule = ruleBody(css, '.eyebrow {');
-    expect(rule).toMatch(/font-family:\s*'Instrument Sans'/);
-    expect(rule).toMatch(/font-size:\s*var\(--text-eyebrow\)/);
-    expect(rule).toMatch(/text-transform:\s*uppercase/);
-    expect(rule).toMatch(/letter-spacing:\s*0\.05em/);
-    expect(rule).toMatch(/color:\s*var\(--muted\)/);
+// House v3 (« Le trait »): no eyebrow anywhere. Labels and headings are
+// sentence case; the hero carries a title and a lede and nothing above them.
+describe('there is no eyebrow', () => {
+  it('no stylesheet rule and no component uses one', () => {
+    expect(stripComments(css)).not.toMatch(/\.eyebrow/);
+    for (const f of readdirSync(join(__dirname, '../src/components'))) {
+      expect(readFileSync(join(__dirname, '../src/components', f), 'utf-8'), f).not.toMatch(/class="eyebrow"/);
+    }
   });
 
-  it('the hero keeps only the tint, not a second type treatment', () => {
-    expect(css).not.toMatch(/\.tool-hero \.eyebrow\s*\{/);
-    expect(css).toMatch(/\.tool-hero \.eyebrow,\s*\.tool-hero \.lede\s*\{[^}]*var\(--hero-muted\)/s);
-  });
-
-  // DESIGN.md: one eyebrow per hero, sentence-case headings below. The
-  // install page and the results used to set every h2 as an eyebrow.
-  it('section headings below the hero are sentence case, never the eyebrow', () => {
+  it('section headings are sentence case, never uppercase', () => {
     for (const [name, src, cls] of [
       ['BookmarkletInstall.astro', bookmarkletInstall, 'section-heading'],
       ['Analyzer.astro', analyzer, 'result-heading'],
@@ -915,6 +960,9 @@ describe('the eyebrow follows the house contract (§2: Instrument Sans, uppercas
       const h2s = src.match(/<h2[^>]*>/g) ?? [];
       expect(h2s.length, name).toBeGreaterThan(0);
       for (const h of h2s) expect(h, `${name}: ${h}`).toMatch(new RegExp(`class="${cls}"`));
+    }
+    for (const sel of ['.section-heading {', '.result-heading {']) {
+      expect(ruleBody(css, sel)).not.toMatch(/text-transform:\s*uppercase/);
     }
   });
 });
@@ -939,10 +987,10 @@ const GEOMETRY = {
   '--col': '48rem',
   '--bar-pad': '0.75rem 1rem',
   '--control-h': '2rem',
-  '--radius-card': '0.75rem',
-  '--radius-control': '0.5rem',
+  // v3 (« Le trait »): surfaces 6px, controls 4px, no pill anywhere.
+  '--radius-card': '0.375rem',
+  '--radius-control': '0.25rem',
   '--text-ui': '0.875rem',
-  '--text-eyebrow': '0.6875rem',
   '--space-card': '1.25rem',
   '--tint': 'color-mix(in srgb, var(--text) 6%, transparent)',
   '--tint-strong': 'color-mix(in srgb, var(--text) 12%, transparent)',
@@ -964,6 +1012,12 @@ describe('the shell geometry', () => {
       expect(geometry).toContain(`${k}: ${v};`);
     });
   }
+
+  // v3 retired the eyebrow, and untilt dropped its size token from the block;
+  // this copy follows byte for byte, so the token must not come back here.
+  it('--text-eyebrow is retired from the block', () => {
+    expect(geometry).not.toMatch(/--text-eyebrow/);
+  });
 
   it('sits outside the two surface slices, so the set-equality guard is untouched', () => {
     expect(light).not.toMatch(/--col:/);
@@ -1052,16 +1106,15 @@ describe('the shell geometry', () => {
     expect(ruleBody(css, '.chrome-btn:hover,\n.chrome-btn:focus-visible {')).toMatch(/background:\s*var\(--tint-strong\)/);
   });
 
-  it('the sample frame reads the tool accent for its top bar and declares none', () => {
+  // v3: the frame carries no colour of its own. The tool's metal appears in
+  // it only as its streaks; the 4px top bar is retired.
+  it('the sample frame is a plain card: no top bar, no tool colour', () => {
     const frame = ruleBody(houseCss, '.house-sample {');
     expect(frame).toMatch(/background:\s*var\(--bg-card\)/);
     expect(frame).toMatch(/border-radius:\s*var\(--radius-card\)/);
     expect(frame).toMatch(/padding:\s*var\(--space-card\)/);
-    // Inset shadow, not border-top: the bar must not move the card's content.
-    expect(frame).toMatch(/box-shadow:\s*inset 0 4px 0 0 var\(--sample-bar, var\(--accent, currentColor\)\)/);
-    expect(frame).not.toMatch(/border-top/);
-    // Read with a fallback, never declared in the shell (same rule as the bloom).
-    expect(houseCss).not.toMatch(/--sample-bar\s*:/);
+    expect(frame).not.toMatch(/box-shadow|border-top|--accent/);
+    expect(css + houseCss).not.toMatch(/--sample-bar/);
     expect(ruleBody(houseCss, '.house-sample-label {')).toMatch(/color:\s*var\(--muted\)/);
   });
 
@@ -1155,7 +1208,9 @@ describe('the hero band is a full-bleed sibling of main', () => {
     const hero = ruleBody(css, '.tool-hero {');
     expect(hero).not.toMatch(/margin:\s*0 -1rem/);
     expect(hero).toMatch(/margin-bottom:\s*2rem/);
-    expect(hero).toMatch(/background:\s*var\(--band\)/);
+    expect(hero).toMatch(/background:\s*var\(--stone\)/);
+    // In dark the stone is 1.30:1 on the page: the rim draws its lower edge.
+    expect(hero).toMatch(/box-shadow:\s*inset 0 -1px 0 var\(--stone-rim\)/);
   });
 
   // Regression, measured in the browser at 1280x700: with `html, body {
@@ -1188,10 +1243,9 @@ describe('the hero band is a full-bleed sibling of main', () => {
     );
   });
 
-  // The tokens are silent on the eyebrow-to-title gap, so Doxa's hero decides
-  // it: its <h1> takes `mt-3`, three times the 0.25rem this had.
-  it('the title sits 0.75rem under the eyebrow, as Doxa does', () => {
-    expect(ruleBody(css, '.tool-hero h1 {')).toMatch(/margin:\s*0\.75rem 0 1rem/);
+  // v3: nothing sits above the title any more, so it takes no top margin.
+  it('the title opens the band, with the lede 1rem under it', () => {
+    expect(ruleBody(css, '.tool-hero h1 {')).toMatch(/margin:\s*0 0 1rem/);
   });
 
   it('main is the same column, and yields its top padding to a band when there is one', () => {
@@ -1368,7 +1422,8 @@ describe('page components take the house geometry (spec §6)', () => {
   // reason is stated as text the button points at.
   it('the primary button keeps its fill when disabled and names its reason', () => {
     const btn = ruleBody(css, '.btn-primary {');
-    expect(btn).toMatch(/border-radius:\s*var\(--radius-card\)/);
+    // v3: a button is a control (4px), not a surface.
+    expect(btn).toMatch(/border-radius:\s*var\(--radius-control\)/);
     expect(btn).toMatch(/padding:\s*0\.875rem 1\.5rem/);
     const off = ruleBody(css, '.btn-primary:disabled {');
     expect(off).not.toMatch(/opacity:/);
@@ -1410,12 +1465,13 @@ describe('page components take the house geometry (spec §6)', () => {
     expect(ruleBody(css, '.btn-secondary:hover {')).toMatch(/background:\s*var\(--tint-strong\)/);
   });
 
-  it("a band-less page's H1 is the display serif, not a 22px sans line", () => {
+  it("a band-less page's H1 is the house face at the page-H1 size, not a 22px line", () => {
     // /bookmarklet/ and /analyze/ carry no hero, so their <h1> takes the type
     // scale's "page H1" role rather than the band's oversized one
     // (.tool-hero h1 overrides this further down the file).
     const h1 = ruleBody(css, '\nh1 {');
     expect(h1).toMatch(/font-family:\s*var\(--face-display\)/);
+    expect(h1).toMatch(/font-weight:\s*800/);
     expect(h1).toMatch(/font-size:\s*clamp\(2rem, 5vw, 3rem\)/);
   });
 

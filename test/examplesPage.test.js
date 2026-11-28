@@ -212,23 +212,18 @@ describe('the method band', () => {
     expect(landingCopy.fr.method).toHaveLength(4);
   });
 
-  it('four inline contour drawings, currentColor, decorative, no raster', async () => {
+  // House v3 (« Le trait »): the contour drawings were decoration, and the
+  // streak is reserved for results. Four panels, each a caption and a line,
+  // and no drawing of any kind left in them.
+  it('four panels, caption then line, no drawing and no raster', async () => {
     const { doc: d } = await doc(MethodBand, { lang: 'en' });
-    const svgs = [...d.querySelectorAll('.method-panel svg')];
-    expect(svgs).toHaveLength(4);
-    for (const svg of svgs) {
-      expect(svg.getAttribute('aria-hidden')).toBe('true');
-      expect(svg.getAttribute('stroke')).toBe('currentColor');
-      expect(svg.getAttribute('fill')).toBe('none');
-      expect(svg.querySelectorAll('path').length).toBeGreaterThan(0);
-      // Only currentColor fills: a hex here would be one scheme's colour.
-      for (const el of svg.querySelectorAll('[fill], [stroke]')) {
-        for (const a of ['fill', 'stroke']) {
-          const v = el.getAttribute(a);
-          if (v !== null) expect(['none', 'currentColor']).toContain(v);
-        }
-      }
+    const panels = [...d.querySelectorAll('.method-panel')];
+    expect(panels).toHaveLength(4);
+    for (const p of panels) {
+      expect(p.querySelector('.method-caption')).not.toBeNull();
+      expect(p.querySelector('.method-line')).not.toBeNull();
     }
+    expect(d.querySelector('.method-panel svg, .method-art')).toBeNull();
     expect(d.querySelector('img, image')).toBeNull();
   });
 });

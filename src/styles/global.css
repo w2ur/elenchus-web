@@ -1,74 +1,85 @@
 @import './house.css';
 
-/* The house shell — surfaces, type and the lockup — is imported above from
-   house.css, an adapted copy of untilt/client/src/styles/house.css. Read that
-   file's header before touching it.
+/* The house shell — surfaces, the stone, type and the lockup — is imported
+   above from house.css, an adapted copy of untilt/client/src/styles/house.css.
+   Read that file's header before touching it.
 
    What is left here is Elenchus's own: ACCENT + STATUS (--accent,
-   --accent-hover, --link, --severity-*, --score-*). The severity/score scale
-   is copied verbatim from ~/Dev/elenchus/sidepanel/sidepanel.css so the same
-   analysis reads with the same colours in the extension and on the web.
-   Light --severity-minor is #9a5404 in both: it is TEXT (.flaw-severity.minor,
-   .warning-notice), and the earlier #d97706 measured 3.19:1 on a card,
-   failing 4.5:1. #9a5404 is the same hue darkened until it clears 4.5:1 on
-   the card, the page and .warning-notice's 12% tint (5.76 / 5.47 / 4.62,
-   pinned in test/houseShell.test.js). --score-moderate keeps #d97706: it is
-   a fill carrying ink, legal as is. They
-   are semantic status colours, not "the accent colour", so the portfolio's
-   never-purple rule does not apply to them. Do not fold them into the house
-   shell — a tool that adopted the shell would inherit an accent it has no use
-   for, and "restoring" --link from untilt would turn every Elenchus link from
-   teal to blue-grey. */
+   --accent-hover, --link, --severity-*, --score-*, and the ink each fill
+   carries). The severity/score scale is copied from
+   ~/Dev/elenchus/sidepanel/sidepanel.css so the same analysis reads with the
+   same colours in the extension and on the web. Light --severity-minor is
+   #9a5404 in both: it is TEXT (.flaw-severity.minor, .warning-notice), and
+   the earlier #d97706 measured 3.19:1 on a card, failing 4.5:1. #9a5404 is
+   the same hue darkened until it clears 4.5:1 on the card/page and on
+   .warning-notice's 12% tint (5.76 / 4.85, pinned in
+   test/houseShell.test.js). --score-moderate keeps #d97706: it is a fill
+   carrying ink, legal as is. They are semantic status colours, not "the
+   accent colour". Do not fold them into the house shell — a tool that
+   adopted the shell would inherit an accent it has no use for, and
+   "restoring" --link from untilt would turn every Elenchus link from gold to
+   Doxa's silver. */
 :root {
-  /* Elenchus accent, v2. Legal as a FILL (5.12:1 white on it) but as text only
-     at 4.86 on the page and 3.73 on its own /20 tint — so text takes --link.
-     --on-accent is the ink for every fill: white in light, ink in dark, because
-     the dark accent goes pale (white on #5FC2BC is 2.12:1). --band is the
-     ToolHero fill, scheme-INVARIANT so the shell's --hero-fg/--hero-muted are
-     legal on it in both schemes (6.65 / 5.08). Pinned by test/houseShell.test.js. */
-  --accent: #1E7A76;
-  --on-accent: #FFFFFF;
-  --accent-hover: #176763;
-  --band: #176763;
-  --link: #176763;
-  --link-hover: #0F5552;
+  /* Elenchus gold, v3 (« Le trait »): the metal rubbed on the touchstone.
+     The fill is the same in both schemes and is never text and never a bare
+     indicator on the bench: 2.61:1 on the white page, 5.64:1 on the stone.
+     --on-accent is the ink every fill carries, ink in both schemes (6.84:1);
+     the hover fill moves lighter (8.00:1 with the same ink). Text takes
+     --link: 6.25:1 on white and 4.87:1 on --tint-strong in light, 10.72:1 on
+     the page in dark. Pinned by test/houseShell.test.js. */
+  --accent: #C8992F;
+  --on-accent: #1B1710;
+  --accent-hover: #D4A747;
+  --link: #7C5B0E;
+  --link-hover: #5F450A;
   --severity-minor: #9a5404;
   --severity-significant: #dc2626;
   --severity-critical: #7c2d12;
   --score-strong: #16a34a;
   --score-moderate: #d97706;
   --score-weak: #dc2626;
+  /* The score words read as text (no-flaws line): #16a34a on white is
+     3.30:1, so the green that is read takes a darker step (5.02:1). */
+  --score-strong-text: #15803d;
+  /* Ink on each score fill, paired per scheme: light --score-weak clears
+     4.5:1 with white (4.83) and fails with ink (3.66); every other fill
+     takes ink. */
+  --on-score-strong: #16191A;
+  --on-score-moderate: #16191A;
+  --on-score-weak: #FFFFFF;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --accent: #5FC2BC;
-    --on-accent: #0F1117;
-    --accent-hover: #7FD0CB;
-    --link: #5FC2BC;
-    --link-hover: #7FD0CB;
-    /* status scale unchanged */
+    --accent: #C8992F;
+    --on-accent: #1B1710;
+    --accent-hover: #D4A747;
+    --link: #E3BE5F;
+    --link-hover: #EDD08A;
     --severity-minor: #fbbf24;
     --severity-significant: #f87171;
     --severity-critical: #fca5a5;
     --score-strong: #4ade80;
     --score-moderate: #fbbf24;
     --score-weak: #f87171;
+    --score-strong-text: #4ade80;
+    --on-score-strong: #16191A;
+    --on-score-moderate: #16191A;
+    --on-score-weak: #16191A;
   }
 }
 
 /* [ADAPTED] Explicit choice, same class-override twins house.css carries for
-   the shell tokens. --band stays out of both: it is scheme-invariant
-   (declared once above, never overridden). The status scale, by contrast,
-   MUST be restated here: it is declared only in the unconditional top-level
-   :root and in the dark media query, both specificity (0,1,0); an explicit
-   :root.dark/.light class carries the wrong scheme's status colours whenever
-   it disagrees with the OS's own prefers-color-scheme, because nothing here
-   outranks the plain :root rule for those tokens otherwise. Values copied
-   from the two blocks above — keep them equal (test/houseShell.test.js pins
-   the sets, derived, not hand-listed). */
-:root.dark { --accent: #5FC2BC; --on-accent: #0F1117; --accent-hover: #7FD0CB; --link: #5FC2BC; --link-hover: #7FD0CB; --severity-minor: #fbbf24; --severity-significant: #f87171; --severity-critical: #fca5a5; --score-strong: #4ade80; --score-moderate: #fbbf24; --score-weak: #f87171; }
-:root.light { --accent: #1E7A76; --on-accent: #FFFFFF; --accent-hover: #176763; --link: #176763; --link-hover: #0F5552; --severity-minor: #9a5404; --severity-significant: #dc2626; --severity-critical: #7c2d12; --score-strong: #16a34a; --score-moderate: #d97706; --score-weak: #dc2626; }
+   the shell tokens. The status scale MUST be restated here: it is declared
+   only in the unconditional top-level :root and in the dark media query,
+   both specificity (0,1,0); an explicit :root.dark/.light class carries the
+   wrong scheme's status colours whenever it disagrees with the OS's own
+   prefers-color-scheme, because nothing here outranks the plain :root rule
+   for those tokens otherwise. Values copied from the two blocks above — keep
+   them equal (test/houseShell.test.js pins the sets, derived, not
+   hand-listed). */
+:root.dark { --accent: #C8992F; --on-accent: #1B1710; --accent-hover: #D4A747; --link: #E3BE5F; --link-hover: #EDD08A; --severity-minor: #fbbf24; --severity-significant: #f87171; --severity-critical: #fca5a5; --score-strong: #4ade80; --score-moderate: #fbbf24; --score-weak: #f87171; --score-strong-text: #4ade80; --on-score-strong: #16191A; --on-score-moderate: #16191A; --on-score-weak: #16191A; }
+:root.light { --accent: #C8992F; --on-accent: #1B1710; --accent-hover: #D4A747; --link: #7C5B0E; --link-hover: #5F450A; --severity-minor: #9a5404; --severity-significant: #dc2626; --severity-critical: #7c2d12; --score-strong: #16a34a; --score-moderate: #d97706; --score-weak: #dc2626; --score-strong-text: #15803d; --on-score-strong: #16191A; --on-score-moderate: #16191A; --on-score-weak: #FFFFFF; }
 
 * {
   margin: 0;
@@ -101,7 +112,7 @@ html {
 
 body {
   min-height: 100%;
-  font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+  font-family: var(--face-display);
   line-height: 1.5;
   color: var(--text);
   background: var(--bg);
@@ -110,7 +121,7 @@ body {
 }
 
 h1, h2, h3 {
-  font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+  font-family: var(--face-display);
   letter-spacing: -0.01em;
 }
 
@@ -160,7 +171,7 @@ a {
    and repainted the title, the language pill picked up the same underline
    over its own `.lang-toggle:hover`, and the bookmarklet CTA — `<a
    class="btn-primary bookmarklet-link">` in BookmarkletInstall.astro — had
-   its text repainted to --accent-hover with no color of its own set on
+   its text repainted to the then-teal --accent-hover with no color of its own set on
    `.btn-primary:hover`, landing on the same value as the fill underneath it
    (1:1) and underlined besides. A reset pair would have to stay ahead of
    every hover declaration added later; an exclusion cannot be outrun. All
@@ -174,7 +185,7 @@ a {
    :where() contributes nothing, so this rule keeps the plain `a:hover`
    (0,1,1) it replaces and only stops matching the three controls. */
 a:where(:not(.card):not(.lang-toggle):not(.btn-primary)):hover {
-  color: var(--accent-hover);
+  color: var(--link-hover);
   text-decoration: underline;
 }
 
@@ -370,13 +381,13 @@ footer {
 
 /* --- Analyzer (C3) --- */
 
-/* The page H1 — the band-less pages (/bookmarklet/, /analyze/). The display
-   serif at the contract's "page H1" size; the hero band's own h1 is a step
+/* The page H1 — the band-less pages (/bookmarklet/, /analyze/). The house
+   face at 800, at the contract's "page H1" size; the hero band's own h1 is a step
    larger and is set by .tool-hero h1 further down. 22px sans was the side
    panel's heading size, which is where global.css was copied from. */
 h1 {
   font-family: var(--face-display);
-  font-weight: 400;
+  font-weight: 800;
   font-size: clamp(2rem, 5vw, 3rem);
   line-height: 1.05;
   letter-spacing: -0.02em;
@@ -392,21 +403,6 @@ h2 {
   font-size: 15px;
   font-weight: 600;
   margin-bottom: 10px;
-}
-
-/* THE eyebrow — one rule, contract §2b. It was two here: this treatment and a
-   second copy scoped to the hero band. Section headings are <h2> semantically
-   and eyebrows visually, which is why the class sits on the heading rather
-   than replacing it. The band's own copy is now only its tint (--hero-muted,
-   further down): everything about the type is shared. */
-.eyebrow {
-  font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
-  font-size: var(--text-eyebrow);
-  font-weight: 600;
-  line-height: 1.4;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--muted);
 }
 
 /* Quieter than .warning-notice below: a statement of how things stand (the
@@ -499,10 +495,11 @@ h2 {
 
 /* The focus ring moved from the box to the card the box now sits in: the
    textarea is borderless inside it, and a ring drawn on it alone would cut
-   across the toolbar and the footer row. --accent as a non-text outline
-   (3:1 floor), as the box carried it before. */
+   across the toolbar and the footer row. --link, not --accent: the gold fill
+   is 2.61:1 on the white bench, under the 3:1 floor a focus indicator must
+   clear; --link clears it in both schemes. */
 .input-card:has(#text-input:focus) {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--link);
   outline-offset: 1px;
 }
 
@@ -521,16 +518,16 @@ h2 {
   margin-right: 0.25rem;
 }
 
-/* A chip, so a pill (contract §2: only chips are pills). --link on --tint,
-   the pair every quiet control here paints; 28px tall, above the 24px
-   target-size floor. */
+/* An example chip: a quiet control on the control radius (no pill anywhere
+   since v3). --link on --tint, the pair every quiet control here paints;
+   28px tall, above the 24px target-size floor. */
 .example-chip {
   min-height: 1.75rem;
   padding: 0.25rem 0.75rem;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   background: var(--tint);
   color: var(--link);
-  font: 500 12px/1.2 'Instrument Sans', system-ui, sans-serif;
+  font: 500 12px/1.2 var(--face-display);
   text-align: left;
 }
 
@@ -565,7 +562,7 @@ textarea#text-input:focus {
    the card. */
 @supports not selector(:has(*)) {
   textarea#text-input:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--link);
     outline-offset: -2px;
   }
 }
@@ -747,18 +744,19 @@ button {
   display: inline-flex;
 }
 
-/* Fill takes --accent, ink takes --on-accent — never a bare white. --accent
-   is legal as a fill (5.12:1 white on it in light, --on-accent flips to ink
-   in dark because the dark accent goes pale). Hover darkens/lightens one step
-   with --accent-hover, keeping the same paired ink. */
+/* Fill takes --accent, ink takes --on-accent — never a bare white. Gold is a
+   pale metal: ink on it is 6.84:1, white on it would be 2.61:1. Hover moves
+   the fill one step lighter (--accent-hover, 8.00:1 with the same ink). The
+   label names the control, so the fill's own edge on the white bench is not
+   what identifies it. Controls take the control radius (4px), never a pill. */
 .btn-primary {
   background: var(--accent);
   color: var(--on-accent);
   border: none;
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-control);
   padding: 0.875rem 1.5rem;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .btn-primary:hover {
@@ -783,9 +781,8 @@ button {
   }
 }
 
-/* Text color uses --link, not --accent: --accent has never cleared AA in
-   light mode as text (4.86:1 on the page, 3.73:1 on its own /20 tint), on a
-   button sitting directly on --bg. The --accent outline is gone with it — the
+/* Text color uses --link, not --accent: the gold fill is 2.61:1 as text on
+   the white bench, on a button sitting directly on --bg. The --accent outline is gone with it — the
    tint IS the affordance now, the same two surfaces the nav pill and the
    language toggle paint, so the export row reads as a row of quiet controls
    rather than three competing outlined CTAs beside the primary one. */
@@ -830,20 +827,22 @@ a.card:hover {
 
 /* Loading — names the method, never progress. No percentage, no step count,
    no progress bar: nothing about this wait is measurable, matching the
-   extension's sidepanel.js / sidepanel.css. The border spinner that used to
-   sit here is gone; the wait is now the house contour bloom (.house-bloom in
-   house.css), the same drawing untilt.app and the extension sidepanel use, so
-   waiting looks the same everywhere in the suite. It is placed here, not in
-   house.css, because the centring and margins belong to this page's loading
-   block rather than to the shared shell. */
+   extension's sidepanel.js / sidepanel.css. The wait is the house's waiting
+   streak (.house-streak-wait in house.css): one gold streak rubbed on a small
+   stone, loop after loop, the same gesture untilt.app and the extension side
+   panel make, so waiting looks the same everywhere in the suite. On the stone
+   because gold is 5.64:1 there and 2.61:1 on the white bench. Placed here,
+   not in house.css, because the size and margins belong to this page's
+   loading block rather than to the shared shell. */
 #loading-state {
   text-align: center;
   padding: 20px 0;
 }
 
-#loading-state .house-bloom {
-  display: block;
+#loading-state .wait-stone {
+  width: 9rem;
   margin: 8px auto 16px;
+  padding: 0.875rem 1rem;
 }
 
 #loading-message {
@@ -872,13 +871,13 @@ a.card:hover {
    above a Retry button that provably cannot succeed for either state,
    contradicted that. Applied via JS (renderFailureState toggles this class;
    Analyzer.astro hides Retry alongside it) with the same quiet,
-   informational treatment .notice uses — background/border tinted from --accent
+   informational treatment .notice uses — background/border tinted from --link
    rather than left plain, so this state still reads as "about your
    allowance" rather than blending into ordinary body text. */
 .error-message.is-dry-state {
   color: var(--text);
-  background: color-mix(in srgb, var(--accent) 8%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  background: color-mix(in srgb, var(--link) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--link) 25%, transparent);
   border-radius: var(--radius-control);
   padding: 10px 12px;
 }
@@ -904,18 +903,14 @@ a.card:hover {
 
 /* Regression: .strong/.moderate/.weak each carried a bare `color: #fff`,
    which measured 1.67-1.74:1 in dark (the dark fills are pale:
-   #4ade80/#fbbf24/#f87171). Ink is per SCHEME here, not per variant, because
-   the light fills split two ways: --score-weak (#dc2626) clears 4.5:1 with
-   white, but --score-strong (#16a34a, white 3.30:1) and --score-moderate
-   (#d97706, white 3.19:1) do not. #0F1117 ink clears >=7:1 on every fill in
-   both schemes except light .weak, so it is the default here and .weak
-   overrides it to white in light only — flipped back to ink in dark below,
-   where --score-weak itself goes pale. All six fill x ink x scheme ratios
-   are pinned in test/houseShell.test.js, with the must-fail twin (white on
-   light --score-strong, 3.30:1). See CLAUDE.md's ink rule: status badges are
-   the one case where the paired ink is per-scheme rather than the token
-   tracking it automatically, because no single token here is legal as ink
-   in both schemes for every variant. */
+   #4ade80/#fbbf24/#f87171). Then a hard-coded ink hex and a per-scheme
+   override for .weak. Since v3 every fill reads its own scheme-paired ink
+   token (--on-score-*, declared in the four token blocks at the top of this
+   file), so no badge rule carries a colour literal: light --score-weak
+   (#dc2626) clears 4.5:1 with white (4.83) and fails with ink (3.66), every
+   other fill takes ink in both schemes (5.36 to 10.59). All six fill x ink x
+   scheme ratios are pinned in test/houseShell.test.js, with the must-fail
+   twin (white on light --score-strong, 3.30:1). */
 .score-badge {
   display: inline-block;
   padding: 4px 12px;
@@ -924,36 +919,23 @@ a.card:hover {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #0F1117;
 }
 
 .score-badge.strong {
   background: var(--score-strong);
+  color: var(--on-score-strong);
 }
 .score-badge.moderate {
   background: var(--score-moderate);
+  color: var(--on-score-moderate);
 }
 .score-badge.weak {
   background: var(--score-weak);
-  color: #fff;
+  color: var(--on-score-weak);
 }
 .score-badge:not(.strong):not(.moderate):not(.weak) {
   background: var(--line);
   color: var(--muted);
-}
-
-/* .weak's light-mode white (4.83:1 on --score-weak's light value) fails once
-   --score-weak itself goes pale in dark (#f87171) — flip back to the base
-   ink there, in both the system-preference and the explicit-choice form
-   (see src/lib/theme.js's file header for why both exist). */
-@media (prefers-color-scheme: dark) {
-  .score-badge.weak {
-    color: #0F1117;
-  }
-}
-
-:root.dark .score-badge.weak {
-  color: #0F1117;
 }
 
 .count-badge {
@@ -964,7 +946,7 @@ a.card:hover {
 
 #no-flaws,
 .no-flaws {
-  color: var(--score-strong);
+  color: var(--score-strong-text);
   font-size: 13px;
   padding: 8px 0 16px;
 }
@@ -1040,10 +1022,31 @@ a.card:hover {
 /* A saved run (src/components/SampleResult.astro). The class twins above
    (.result-summary, .no-flaws, .strengths-list) exist because the sample can
    share a page with the live result panel, which owns those ids. The frame
-   itself is house.css's .house-sample, which READS --sample-bar with a
-   fallback and never declares it; Elenchus's bar is its own accent. */
-.house-sample {
-  --sample-bar: var(--accent);
+   itself is house.css's .house-sample, which carries no colour of its own
+   since v3: Elenchus's gold appears in it only as the flaws' streaks, drawn on
+   a strip of the stone (gold is 5.64:1 there, 2.61:1 on the white card). */
+.sample-streaks {
+  list-style: none;
+  margin: 0.75rem 0 1rem;
+  padding: 0.875rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.sample-streaks li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: center;
+  max-width: none;
+}
+
+.sample-streaks .streak-type {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--hero-fg);
+  white-space: nowrap;
 }
 
 /* Screen-reader-only: present to assistive tech, invisible on screen. */
@@ -1187,7 +1190,7 @@ main a {
 }
 
 .way-title {
-  font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+  font-family: var(--face-display);
   font-size: 1.125rem;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -1222,14 +1225,13 @@ main a {
 }
 
 /* --- Below the fold: section headings, method band, example cards (E3) ----
-   Sentence-case headings, not eyebrows (owner decision 18, 2026-10-10): the
-   uppercase kicker stays where it labels something under it (the hero, the
-   result sections); a landing section is introduced by a real heading. */
+   Sentence-case headings, never an uppercase eyebrow (owner decision 18,
+   2026-10-10; since v3 there is no eyebrow anywhere, the hero included): a
+   landing section is introduced by a real heading. */
 /* Headings inside a result (the live panel and the saved-run frame): sentence
-   case, the size of the UI text around them. DESIGN.md: one eyebrow per hero,
-   sentence-case headings below. */
+   case, the size of the UI text around them. */
 .result-heading {
-  font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+  font-family: var(--face-display);
   font-size: 14px;
   font-weight: 600;
   line-height: 1.4;
@@ -1237,7 +1239,7 @@ main a {
 }
 
 .section-heading {
-  font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+  font-family: var(--face-display);
   font-size: 1.25rem;
   font-weight: 600;
   line-height: 1.3;
@@ -1251,9 +1253,9 @@ main a {
 }
 
 /* Four panels: one column on a phone, two from 480px, four in a row from
-   768px, where the 48rem column gives each about 11rem. The drawings take
-   --link: a non-text graphic needs 3:1, and --link clears 4.5:1 in both
-   schemes, so no per-scheme rule is needed. */
+   768px, where the 48rem column gives each about 11rem. No drawing since v3:
+   the contour drawings were decoration, and the streak is kept for results.
+   A hairline over each caption is the only furniture. */
 .method-band {
   list-style: none;
   margin: 0 0 1rem;
@@ -1264,19 +1266,15 @@ main a {
 
 .method-panel {
   margin: 0;
-}
-
-.method-art {
-  display: block;
-  color: var(--link);
-  margin-bottom: 0.5rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.75rem;
 }
 
 .method-caption {
   /* Four short captions in a 4-up row: "Traces what supports / it" left one
      word on its own line at 1440. */
   text-wrap: balance;
-  font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+  font-family: var(--face-display);
   font-size: 1rem;
   font-weight: 600;
   line-height: 1.3;
@@ -1353,7 +1351,7 @@ main .example-text .example-text-label {
 }
 
 .example-text-title {
-  font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+  font-family: var(--face-display);
   font-size: 1.0625rem;
   font-weight: 600;
   margin: 0 0 0.75rem;
@@ -1381,12 +1379,11 @@ main .example-text .example-text-label {
 }
 
 /* --- ToolHero: the band atop the front page (sub-project 2c, Task 3) ------
-   --band/--hero-fg/--hero-muted come from house.css, scheme-invariant so
-   this band looks the same in light and dark (see house.css's comment on
-   --band). The rings are a static decorative watermark, not the looping
-   house-bloom wait animation Analyzer.astro's loading state draws — same
-   five contour paths, but stroke fixed to white and no dasharray/animation,
-   because a resting hero has nothing to signal progress on. */
+   The stone: --stone/--hero-fg/--hero-muted come from house.css,
+   scheme-invariant so this band looks the same in light and dark (12.38:1 and
+   5.73:1). Since v3 it carries the title and the lede and nothing else: no
+   eyebrow, no chips, no rings. In dark the stone sits at 1.30:1 on the page,
+   so its lower edge takes --stone-rim (equal to the stone in light). */
 /* The band is a SIBLING of <main> now (Layout.astro's `slot="band"`), not a
    child of it, so it bleeds to the viewport edge the way the tool-chrome
    contract (docs/house-contract.md §2 in the untilt repo) asks — the old
@@ -1406,8 +1403,9 @@ main .example-text .example-text-label {
 .tool-hero {
   position: relative;
   overflow: hidden;
-  background: var(--band);
+  background: var(--stone);
   color: var(--hero-fg);
+  box-shadow: inset 0 -1px 0 var(--stone-rim);
   margin-bottom: 2rem;
 }
 
@@ -1424,76 +1422,34 @@ main .example-text .example-text-label {
   }
 }
 
-/* The type treatment is the shared `.eyebrow` rule near the top of this file
-   — this is only the tint, which is the one part of it that is about riding
-   on a dark fill. */
-.tool-hero .eyebrow,
 .tool-hero .lede {
   color: var(--hero-muted);
 }
 
 .tool-hero h1 {
   font-family: var(--face-display);
-  font-weight: 400;
-  font-size: clamp(2.5rem, 7vw, 4.5rem);
+  font-weight: 800;
+  font-size: clamp(3rem, 7vw, 5.5rem);
   line-height: 0.95;
-  letter-spacing: -0.02em;
-  /* The tokens are silent on the eyebrow-to-title gap, so Doxa's hero decides
-     it: its <h1> takes `mt-3`. */
-  margin: 0.75rem 0 1rem;
+  letter-spacing: -0.03em;
+  margin: 0 0 1rem;
   /* Balanced lines: at 390 the last word ("up?") was left alone on line two. */
   text-wrap: balance;
 }
 
 .tool-hero .lede {
   max-width: 38rem;
-  margin: 0 0 1.25rem;
-}
-
-.tool-hero .chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  list-style: none;
   margin: 0;
-  padding: 0;
-}
-
-.tool-hero .chips li {
-  background: #fff;
-  color: #0f1117;
-  border-radius: 999px;
-  padding: 0.3rem 0.75rem;
-  font: 600 0.75rem/1 'Instrument Sans', sans-serif;
-}
-
-.tool-hero-rings {
-  position: absolute;
-  right: -22%;
-  bottom: -62%;
-  width: 55%;
-  max-width: 560px;
-  aspect-ratio: 1;
-  opacity: 0.2;
-  pointer-events: none;
-}
-
-.tool-hero-rings path {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 1.5;
-  /* Same reasoning as .house-bloom-ring: without this, stroke-width
-     resolves in the 400-unit viewBox's user units and scales down with the
-     SVG, rendering an invisible haze instead of a visible ring. */
-  vector-effect: non-scaling-stroke;
+  font-size: 1.1875rem;
+  line-height: 1.5;
 }
 
 /* A reader who prints (or "Save as PDF"s) a result wants the analysis, not
    the site around it: the house header/nav, the Turnstile widget and the
    paste form are all either meaningless on paper or already spent. The
-   hero band is the same story from a different cause — its dark fill and
-   white-on-band text would burn ink for a decorative watermark and reduce
-   the actual title to low-contrast paper: neutralised to plain text on
+   hero band is the same story from a different cause — the stone and the
+   pale ink on it would burn toner and reduce the actual title to
+   low-contrast paper: neutralised to plain text on
    white instead. #landing-content (the ways/get/limits/privacy sections
    below the analyzer, moved there by Task 3) and #new-analysis-btn are
    spent the same way the form is — without them, printing a RESULT still
@@ -1527,11 +1483,12 @@ main .example-text .example-text-label {
 
   .tool-hero {
     background: none;
+    box-shadow: none;
     color: var(--text);
   }
 
-  .tool-hero-rings {
-    display: none;
+  .tool-hero .lede {
+    color: var(--text);
   }
 
   .flaw-card {

@@ -126,6 +126,9 @@ export const strings = {
       'This text was too long to analyze in full. Only the first ~15,000 characters were sent to the model — the analysis may miss points from later sections.',
     summaryHeading: 'Summary',
     flawsHeading: 'Flaws',
+    // The saved run's flaws drawn as streaks (SampleResult.astro): the
+    // list's accessible name says what the lengths encode.
+    streaksLabel: 'Flaws found, each bar as long as its quote',
     noFlaws: 'No reasoning flaws detected.',
     strengthsHeading: 'Strengths',
 
@@ -265,6 +268,7 @@ export const strings = {
       'Ce texte était trop long pour être analysé en entier. Seuls les ~15 000 premiers caractères ont été envoyés au modèle — l’analyse peut passer à côté de points situés plus loin.',
     summaryHeading: 'Résumé',
     flawsHeading: 'Failles',
+    streaksLabel: 'Failles relevées, chaque trait aussi long que sa citation',
     noFlaws: 'Aucune faille de raisonnement détectée.',
     strengthsHeading: 'Points forts',
 

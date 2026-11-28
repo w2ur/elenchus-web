@@ -41,9 +41,9 @@ the tests that carry a guarantee rather than a behaviour:
   export of a result), property-tested with `fast-check`: every quote line
   stays blockquoted and every model string survives verbatim modulo the
   line-start escape;
-- `test/emTitle.test.js` (`src/lib/emTitle.js`, the hero title's
-  one-`*word*`-emphasis marker), including that it escapes HTML before ever
-  inserting `<em>`, which is what makes `ToolHero.astro`'s `set:html` safe.
+- `test/streaks.test.js` (`src/lib/streaks.js`, a saved run's streak
+  lengths), property-tested with `fast-check`: one length per flaw, the
+  longest quote at 100, a longer quote never a shorter streak.
 
 The sample-freezing tests that need the private sibling repos
 `~/Dev/elenchus-proxy` and `~/Dev/elenchus` are a separate script,

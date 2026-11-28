@@ -1,6 +1,6 @@
 ---
 // The front page IS the analyzer (sub-project 2c, Task 3): the ToolHero
-// band (title + the "does not fact-check" lede + chips), the paste box
+// band (title + the "does not fact-check" lede), the paste box
 // beneath it, then the rest of the landing content. /analyze stays as a
 // thin page (test/configFailLoud.test.js hard-codes it) and now forced-301s
 // here — see netlify.toml.
@@ -19,17 +19,15 @@ import { frontPageSamples } from '../lib/samples.js';
 
 const C = landingCopy.en;
 // Build time, this language's files only (src/lib/samples.js). With none
-// frozen yet, both are empty and the page renders no slot and no chips.
+// frozen yet, both are empty and the page renders no slot and no example chips.
 const { shared, examples } = frontPageSamples('en');
 ---
 
 <Layout title={C.title} description={C.description} lang="en" path="/" wide={shared !== null}>
   <ToolHero
     slot="band"
-    eyebrow={C.heroEyebrow}
     title={C.heroTitle}
     lede={C.heroLede}
-    chips={C.heroChips}
   />
   <Analyzer
     lang="en"

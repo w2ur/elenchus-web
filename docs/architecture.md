@@ -22,9 +22,9 @@ The Worker endpoint is not an env var: it is a public, stable constant in
 ## Member of the Untilt suite
 
 Elenchus is a member of the [Untilt](https://untilt.app/) suite, and shares
-its house shell — surface colours, type pairing, wordmark header, the contour
-icon and the contour-bloom waiting animation — while keeping its own teal
-accent and status colour scale. The shell lives in `src/styles/house.css`, an
+its house shell — surface colours, the stone, one type family, wordmark
+header, the streak and the waiting streak — while keeping its own gold accent
+and status colour scale. The shell lives in `src/styles/house.css`, an
 adapted copy of untilt's; its header records what differs and why.
 
 The header itself (`src/components/HouseHeader.astro`) follows the suite's
@@ -33,8 +33,8 @@ order, with the same nav (`src/components/ToolNav.astro`: Analyze, Examples,
 Bookmarklet, Extension; Examples only once a saved run exists) doubling as a
 fixed bottom bar below 768px.
 
-Instrument Sans and DM Sans, self-hosted under `public/fonts/`, are both SIL
-Open Font License 1.1 — see `public/fonts/OFL.txt`.
+Schibsted Grotesk, self-hosted under `public/fonts/`, is SIL Open Font
+License 1.1 — see `public/fonts/OFL-schibsted-grotesk.txt`.
 
 ## Pages
 
@@ -53,7 +53,7 @@ The front page is the analyzer. From top to bottom:
 
 - a ToolHero band: the title and a two-line lede that opens on the "does not
   fact-check" disclaimer;
-- one input card: the "Try an example" chips, the paste box, and a footer row
+- one input card: the "Try an example" buttons, the paste box, and a footer row
   with the character counter, a one-line free-tier note linking to the
   privacy policy's Elenchus web section, and Analyze;
 - the Turnstile widget under the card, and a saved sample run beside the card

@@ -56,12 +56,11 @@ font-dependent content above the fold (the hero band, the notice, the form)
 than `/analyze` or `/fr/` ever did, and the self-hosted fonts' `swap`
 display was reflowing that stack on load. `#turnstile-container` reserves
 its own box (`min-height: 65px`, Turnstile's own default "normal" size) so
-the widget mounting doesn't add to that; `'DM Sans'`/`'Instrument Sans'`
-moved from `font-display: swap` to `font-display: optional` in
-`house.css` so neither can swap into a rendered layout after the fact
-(`'Instrument Serif'` keeps `swap`, since it already carries a
-metric-matched `size-adjust`/`ascent-override` fallback face for exactly
-this — see that `@font-face` block's own comment). A metric-matched
+the widget mounting doesn't add to that; the text faces of the day (DM Sans,
+Instrument Sans) moved from `font-display: swap` to `font-display: optional`
+in `house.css` so neither could swap into a rendered layout after the fact.
+Since v3 the one family, Schibsted Grotesk, keeps `optional`; the scores
+above predate it and have not been re-measured. A metric-matched
 fallback was tried for the two sans faces too, sized against Arial with
 fontTools — it made both perf and CLS measurably *worse* (92/100, CLS
 0.179) rather than better, so it was reverted rather than shipped on the

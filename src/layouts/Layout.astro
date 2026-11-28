@@ -90,7 +90,7 @@ const social = socialMeta({ lang, title, description, canonical, site: Astro.sit
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}
-    {/* The house contour, tinted teal — see public/favicon.svg's header. The
+    {/* The stone with one gold streak — see public/favicon.svg's header. The
         .ico is DECLARED rather than left to the browser's automatic
         /favicon.ico probe, so the fallback is a deliberate file and not
         whatever happens to sit at that path. */}
@@ -108,6 +108,17 @@ const social = socialMeta({ lang, title, description, canonical, site: Astro.sit
     <title>{title}</title>
   </head>
   <body class:list={[{ 'page-wide': wide }]}>
+    {/* The streak's rough edge (#rub, house.css .house-streak): one static
+        displacement filter, drawn once per page. A zero-size, absolutely
+        placed SVG rather than display:none, which some engines treat as
+        removing the filter from the render tree, leaving filter: url(#rub)
+        to draw nothing. */}
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+      <filter id="rub" x="-2%" y="-40%" width="104%" height="180%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.9 0.06" numOctaves="2" seed="7" result="n" />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </svg>
     <HouseHeader lang={lang} path={path} />
     {/* The band slot sits BETWEEN the bar and the column, so a hero is flush
         under the header hairline and bleeds to the viewport edge. Rendered

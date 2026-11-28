@@ -12,11 +12,16 @@
 // panel owns #result-summary, #no-flaws and #strengths-list. The class twins
 // here share those rules in global.css.
 //
-// The frame (.house-sample / .house-sample-label) is house.css's; the bar
-// colour is set by global.css's `.house-sample` rule (--sample-bar).
+// The frame (.house-sample / .house-sample-label) is house.css's and carries
+// no colour of its own since v3. Elenchus's gold appears only as the flaws'
+// streaks, on a strip of the stone (.house-stone): one streak per flaw, its
+// length its quote's length (src/lib/streaks.js), in the cards' own order.
+// The streaks are presentation; the cards below carry every word, so the
+// list is named for what its lengths encode and its bars are aria-hidden.
 import { oneOf } from '../lib/clamp.js';
 import { analysisView, sampleProvenance } from '../lib/render.js';
 import { strings } from '../lib/strings.js';
+import { streakLengths } from '../lib/streaks.js';
 
 interface Props {
   sample: {
@@ -43,6 +48,7 @@ const lang = oneOf(sample?.lang, ['en', 'fr'], 'en') as 'en' | 'fr';
 const T = strings[lang];
 const view = analysisView(sample?.result, T);
 const provenance = sampleProvenance(sample, T);
+const lengths = streakLengths(view.flaws);
 ---
 
 <section class="house-sample" lang={lang}>
@@ -59,6 +65,16 @@ const provenance = sampleProvenance(sample, T);
   </div>
 
   <H class="result-heading">{T.flawsHeading}{" "}<span class="count-badge">{view.flawsCount}</span></H>
+  {view.flaws.length > 0 && (
+    <ol class="sample-streaks house-stone" aria-label={T.streaksLabel}>
+      {view.flaws.map((flaw, i) => (
+        <li style={`--len:${lengths[i]};--i:${i}`}>
+          <span class="house-streak" aria-hidden="true"></span>
+          <span class="streak-type">{flaw.type}</span>
+        </li>
+      ))}
+    </ol>
+  )}
   {view.flaws.length === 0 ? (
     <p class="no-flaws">{T.noFlaws}</p>
   ) : (

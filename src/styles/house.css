@@ -1,4 +1,4 @@
-/* THE UNTILT HOUSE SHELL — ADAPTED COPY, NOT VERBATIM.
+/* THE UNTILT HOUSE SHELL — ADAPTED COPY, NOT VERBATIM. v3, « Le trait ».
  *
  * Source: ~/Dev/untilt/client/src/styles/house.css (the source of truth).
  * Hand-copied; there is no sync script and no cross-repo drift check. Each
@@ -19,10 +19,10 @@
  *      with a dark block that could never match. Same rewrite
  *      ~/Dev/elenchus/styles/house.css makes.
  *
- *   2. THE CHAPEAU FURNITURE IS OMITTED. `.house-cover`, `.house-settle`,
- *      `.house-field` and `house-drift` are the front door's hero: a 72svh
- *      dark band and a scroll-timeline parallax field. There is no hero on
- *      this site, so they are left out rather than copied in dead.
+ *   2. THE CHAPEAU FURNITURE IS OMITTED. `.house-cover` and the door are the
+ *      front page of untilt.app. This site's band is ToolHero, which paints
+ *      the same stone from `--stone` (global.css), so the cover rules are
+ *      left out rather than copied in dead.
  *
  *   3. EXPLICIT THEME CLASSES, ADDED IN v2. `:root.dark` / `:root.light`
  *      restate the same two blocks' values so a toggle-driven theme choice
@@ -44,126 +44,74 @@
  * VERBATIM rather than adapted (contract §8).
  *
  * WHAT IS NOT HERE, ON PURPOSE: --accent and --link. The shared shell is
- * surfaces, text, borders and type, and nothing else. Both accents are PER
- * TOOL and live in each surface's own stylesheet (Elenchus teal in
+ * surfaces, the stone, text, borders and type, and nothing else. Both accents
+ * are PER TOOL and live in each surface's own stylesheet (Elenchus gold in
  * global.css). Reading --link as shared is the live risk: "restoring" it from
- * untilt would turn every Elenchus link from teal to blue-grey.
+ * untilt would turn every Elenchus link from gold to Doxa's silver.
  *
- * This copy carries Instrument Serif and the three invariant tokens since v2;
- * the contract is ~/Dev/untilt/docs/house-contract.md.
+ * v3 (« Le trait », 2026-11-28): one family, Schibsted Grotesk; the stone
+ * replaces the cover and every band; the streak replaces the contour bloom.
+ * The contract is ~/Dev/untilt/docs/house-contract.md.
  */
 
 /* Self-hosted, not linked from fonts.googleapis.com: the Google Fonts
    stylesheet added a render-blocking cross-origin request that measured
    Lighthouse performance at 94/100 on both pages (FCP/LCP), against a
-   gate of >=95. These are the same two families and the same weights
-   (Instrument Sans 500/600/700, DM Sans 400/500/700 + 400 italic) fetched
-   from fonts.googleapis.com's own woff2 latin-subset files, saved once
-   into public/fonts/ and served same-origin. Instrument Sans and DM Sans
-   are themselves variable fonts, so each of the three @font-face rules
-   below declares a weight *range* rather than one rule per discrete
-   weight — Chrome resolves the requested numeric font-weight against the
-   file's own wght axis, exactly as it would have from the Google-hosted
-   stylesheet, which split the same file across several weight-labelled
-   rules. Verified with fontTools: DM Sans carries an fvar wght axis
-   (100–1000) and Instrument Sans one of 400–700; the DM Sans italic is a
-   static 400 instance, which is why it alone declares a single weight.
+   gate of >=95. One variable file (wght 400–800, latin subset, from the
+   fontsource package), served same-origin under a filename no earlier
+   font ever used: /fonts/* is cached immutable at the edge, so a replaced
+   face takes a new name, never new bytes at an old one.
 
    font-display: optional, not swap (sub-project 2c): once the front page
-   composed ToolHero + the notice + the form directly on `/` (more
-   font-dependent height above the fold than `/analyze` ever carried),
-   these three faces swapping in after first paint reflowed that whole
-   stack — measured via Lighthouse's `layout-shift-elements` audit naming
-   `form#analyze-form` as the shifted node with all three files (plus
-   Instrument Serif below) as "Web font loaded" causes, CLS ~0.14,
-   desktop performance 94/95/94 across three runs against the >=95 gate.
-   `optional` makes the browser commit to the fallback or the real face
-   BEFORE first paint and never swap after — the spec-guaranteed fix,
-   verified by re-running Lighthouse rather than assumed: perf 95/95/95
-   after. A metric-matched fallback face (this file's own pattern, see
-   Instrument Serif Fallback below) was tried first and made both perf and
-   CLS *worse* when measured (92/100, CLS 0.179), so it was not kept — see
-   CLAUDE.md's Lighthouse note for the numbers and why. */
+   composed ToolHero + the notice + the form directly on `/`, text faces
+   swapping in after first paint reflowed that whole stack — measured via
+   Lighthouse's `layout-shift-elements` audit naming `form#analyze-form` as
+   the shifted node, CLS ~0.14, desktop performance 94/95/94 against the
+   >=95 gate. `optional` makes the browser commit to the fallback or the real
+   face BEFORE first paint and never swap after. A metric-matched fallback
+   face was tried and made both perf and CLS *worse* when measured (92/100,
+   CLS 0.179), so it was not kept — see CLAUDE.md's Lighthouse note. */
 @font-face {
-  font-family: 'DM Sans';
+  font-family: 'Schibsted Grotesk';
   font-style: normal;
-  font-weight: 400 700;
+  font-weight: 400 800;
   font-display: optional;
-  src: url('/fonts/dm-sans-latin.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'DM Sans';
-  font-style: italic;
-  font-weight: 400;
-  font-display: optional;
-  src: url('/fonts/dm-sans-italic-latin.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Instrument Sans';
-  font-style: normal;
-  font-weight: 500 700;
-  font-display: optional;
-  src: url('/fonts/instrument-sans-latin.woff2') format('woff2');
-}
-
-/* The display face, v2. One roman and one italic static instance — the
-   family has no other weights. The fallback is Georgia with metric overrides
-   so an 8rem headline does not reflow when the real face swaps in. */
-@font-face {
-  font-family: 'Instrument Serif';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url('/fonts/instrument-serif-latin.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Instrument Serif';
-  font-style: italic;
-  font-weight: 400;
-  font-display: swap;
-  src: url('/fonts/instrument-serif-italic-latin.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Instrument Serif Fallback';
-  src: local('Georgia');
-  size-adjust: 76.74%;
-  ascent-override: 129.00%;
-  descent-override: 40.40%;
-  line-gap-override: 0.00%;
+  src: url('/fonts/schibsted-grotesk-latin.woff2') format('woff2');
 }
 
 :root {
   color-scheme: light;
-  --bg: #F8F9FB;
+  --bg: #FFFFFF;
   --bg-card: #FFFFFF;
-  --text: #1A1D23;
-  /* Muted/secondary text — WCAG AA on #F8F9FB and #FFFFFF (≈5.7:1) */
-  --muted: #5C6370;
+  --text: #16191A;
+  /* Muted/secondary text — WCAG AA on #FFFFFF (6.83:1) */
+  --muted: #545C60;
   /* Borders/dividers — visible without competing with content */
-  --line: #D2D7DF;
+  --line: #D5DADC;
+  /* The stone's edge. Equal to the stone in light; in dark the stone sits at
+     1.30:1 on the page, so the rim is what draws its outline. */
+  --stone-rim: #24292B;
   /* Scheme-invariant, declared once — nothing below overrides them under
      dark, and houseShell.test.js pins that absence. --face-display is the
-     display stack; --hero-fg / --hero-muted are ink for BANDS (see the
-     contract, section 5) — not used on this site (no hero), carried anyway
-     because the contract requires every copy to. */
-  --face-display: 'Instrument Serif', 'Instrument Serif Fallback', Georgia, serif;
-  --hero-fg: #FFFFFF;
-  --hero-muted: rgba(255, 255, 255, 0.82);
+     house's one family (every role: display, UI, body). --stone is the hero
+     band, the same in both schemes; --hero-fg / --hero-muted are the ink on
+     it (12.38:1 and 5.73:1). */
+  --face-display: 'Schibsted Grotesk', 'Helvetica Neue', Arial, sans-serif;
+  --stone: #24292B;
+  --hero-fg: #E9ECEC;
+  --hero-muted: #9AA3A8;
 }
 
 /* [ADAPTED] upstream declares these under `.dark`. */
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --bg: #0F1117;
-    --bg-card: #1A1D25;
-    --text: #ECEEF2;
-    --muted: #94A3B8; /* ≈7:1 on #0F1117 / #1A1D25 */
-    --line: #2F333D;
+    --bg: #0E1011;
+    --bg-card: #171A1B;
+    --text: #E6E9EA;
+    --muted: #9AA3A8; /* 7.32:1 on #0E1011, 6.82:1 on #171A1B */
+    --line: #2C3234;
+    --stone-rim: #4A5357;
   }
 }
 
@@ -171,30 +119,31 @@
    <html> before first paint; :root.light / :root.dark (0,2,0) outrank the
    media-query :root (0,1,0) in both directions, so source order never
    decides. Values are copies of the two blocks above — keep them equal. */
-:root.dark { color-scheme: dark; --bg: #0F1117; --bg-card: #1A1D25; --text: #ECEEF2; --muted: #94A3B8; --line: #2F333D; }
-:root.light { color-scheme: light; --bg: #F8F9FB; --bg-card: #FFFFFF; --text: #1A1D23; --muted: #5C6370; --line: #D2D7DF; }
+:root.dark { color-scheme: dark; --bg: #0E1011; --bg-card: #171A1B; --text: #E6E9EA; --muted: #9AA3A8; --line: #2C3234; --stone-rim: #4A5357; }
+:root.light { color-scheme: light; --bg: #FFFFFF; --bg-card: #FFFFFF; --text: #16191A; --muted: #545C60; --line: #D5DADC; --stone-rim: #24292B; }
 
 /* [ELENCHUS ADDITION] Printing must not inherit the viewer's dark-mode choice:
    `:root.dark` survives onto a printed page regardless of what the browser's
    own print dialog thinks prefers-color-scheme is (measured: body/hero text
-   both resolved to the dark #ECEEF2 --text value against an unprinted dark
-   --bg, ~1.1:1 — global.css's own @media print block neutralises the hero
-   band to `var(--text)`, which is exactly the token this pins). Same
-   specificity as the two explicit-choice rules above (0,2,0) and later in
-   the file, so it wins that tie without needing !important. Lives HERE, not
-   in global.css: --bg/--text/--muted/--line/--bg-card are shell tokens, and
-   a shell token re-declared in global.css is what the "no shell token
-   re-declared" guard below (and in test/houseShell.test.js) exists to catch. */
+   both resolved to the dark --text value against an unprinted dark --bg,
+   ~1.1:1 — global.css's own @media print block neutralises the hero band to
+   `var(--text)`, which is exactly the token this pins). Same specificity as
+   the two explicit-choice rules above (0,2,0) and later in the file, so it
+   wins that tie without needing !important. Lives HERE, not in global.css:
+   --bg/--text/--muted/--line/--bg-card are shell tokens, and a shell token
+   re-declared in global.css is what the "no shell token re-declared" guard
+   below (and in test/houseShell.test.js) exists to catch. */
 @media print {
   :root,
   :root.dark,
   :root.light {
     color-scheme: light;
-    --bg: #F8F9FB;
+    --bg: #FFFFFF;
     --bg-card: #FFFFFF;
-    --text: #1A1D23;
-    --muted: #5C6370;
-    --line: #D2D7DF;
+    --text: #16191A;
+    --muted: #545C60;
+    --line: #D5DADC;
+    --stone-rim: #24292B;
   }
 }
 
@@ -228,9 +177,9 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-family: 'Instrument Sans', system-ui, sans-serif;
+  font-family: var(--face-display);
   font-size: 1.125rem;
-  font-weight: 600;
+  font-weight: 800;
   letter-spacing: -0.01em;
 }
 
@@ -249,10 +198,9 @@
 }
 
 .house-tool {
-  /* --link, not --accent — this is the first place --accent would have been
-     used as *text*, and it has never cleared the 4.5:1 AA floor as text in
-     light mode (see global.css's --accent comment for the current numbers).
-     Same split as .btn-secondary. */
+  /* --link, not --accent — the gold fill is 2.61:1 on the white page, so it
+     is never text (see global.css's --accent comment for the numbers). Same
+     split as .btn-secondary. */
   color: var(--link);
 }
 
@@ -267,129 +215,91 @@
    untouched. Found by the tests via the marker line below.
 
    The two tints derive from --text, so they are scheme-aware by construction
-   rather than by a second hand-written value: one neutral grey replaces both
-   the 12% teal this site painted behind a selected nav item and the
-   blue-tinged surfaces Doxa used, so the two tools select and hover alike.
-   Composited over --bg and --bg-card in both schemes, --tint-strong — the
-   darker of the two, and the surface a hovered control actually paints —
-   leaves --link and --link-hover above 4.5:1; houseShell.test.js recomputes
-   that from these very percentages rather than trusting this sentence. */
+   rather than by a second hand-written value: one neutral grey, so the two
+   tools select and hover alike. Composited over --bg and --bg-card in both
+   schemes, --tint-strong — the darker of the two, and the surface a hovered
+   control actually paints — leaves --link and --link-hover above 4.5:1;
+   houseShell.test.js recomputes that from these very percentages rather than
+   trusting this sentence. */
 /* @geometry */
 :root {
   --col: 48rem;                 /* content column (max-w-3xl) */
   --bar-pad: 0.75rem 1rem;      /* header inner row (py-3 px-4) */
-  --control-h: 2rem;            /* theme button, language pill, nav pill, secondary button */
-  --radius-card: 0.75rem;       /* cards, textareas, primary CTA (rounded-xl) */
-  --radius-control: 0.5rem;     /* pills, toggles, notices, icon tiles, badges, single-line fields (rounded-lg) */
-  --text-ui: 0.875rem;          /* nav, controls, footer links (text-sm) */
-  --text-eyebrow: 0.6875rem;    /* eyebrows (11px, @utility eyebrow) */
+  --control-h: 2rem;            /* theme button, language pill, nav item, secondary button */
+  --radius-card: 0.375rem;      /* cards, surfaces, the stone, textareas (6px, rounded-xl) */
+  --radius-control: 0.25rem;    /* controls, every button, notices, icon tiles, badges, single-line fields (4px, rounded-lg) */
+  --text-ui: 0.875rem;          /* nav, controls, labels, footer links (text-sm) */
   --space-card: 1.25rem;        /* card padding (p-5) */
   --tint: color-mix(in srgb, var(--text) 6%, transparent);         /* rest / selected surface */
   --tint-strong: color-mix(in srgb, var(--text) 12%, transparent); /* hover on a control already on --tint */
 }
 
-/* --- Contour bloom: the shared waiting animation ---------------------------
-   The house signature in motion. The same five nested contours draw inward on
-   a staggered delay, LOOPING — never filling. This is the Elenchus principle
-   made visual: name the method, never progress. No percentage, no bar, no step
-   count, because nothing about these waits is measurable.
-   Stroke is currentColor, so each surface tints it by setting `color`.
-   The resting state is full stroke (dashoffset 0) so that the reduced-motion
-   clamp below leaves a complete, legible drawing rather than a blank. */
+/* --- The streak: the house signature ---------------------------------------
+   What a metal leaves when rubbed on the touchstone. A flat bar roughened by
+   one static SVG displacement filter (#rub, drawn once per page by
+   Layout.astro), whose LENGTH encodes a real quantity (--len, in percent of
+   its track). Used only where a result is shown, never as decoration.
 
-.house-bloom {
-  width: 64px;
-  height: 64px;
-  /* Fallback matters here: a consumer that has not defined --accent would
-     otherwise make this declaration invalid at computed-value time, and the
-     ring would silently inherit. */
-  color: var(--accent, currentColor);
+   Colour: read as `--streak`, then the tool's `--accent`, then currentColor,
+   and NEVER declared here (each tool owns its metal). A streak is drawn on the
+   stone: gold on #24292B is 5.64:1, gold on the white page is 2.61:1, under
+   the 3:1 floor a graphic that carries a quantity must clear — so a streak
+   sits on `.house-stone`, never on the bench. */
+
+.house-stone {
+  background: var(--stone);
+  color: var(--hero-fg);
+  border-radius: var(--radius-card);
+  box-shadow: inset 0 0 0 1px var(--stone-rim);
 }
 
-.house-bloom-sm {
-  width: 32px;
-  height: 32px;
+.house-streak {
+  display: block;
+  height: 1.125rem;
+  width: calc(var(--len, 100) * 1%);
+  min-width: 0.5rem;
+  background: var(--streak, var(--accent, currentColor));
+  filter: url(#rub);
+  animation: house-rub 550ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
 }
 
-.house-bloom-ring {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  /* Without this, stroke-width resolves in viewBox user units and scales
-     down with the SVG (400-unit viewBox rendered at 64px/32px), which made
-     the ring an invisible 0.24px/0.12px haze. This pins it to 1.5 device
-     pixels at any render size instead of a magic constant tuned to one. */
-  vector-effect: non-scaling-stroke;
-  /* Longer than any path in the set, so one value covers all five. */
-  stroke-dasharray: 1200;
-  stroke-dashoffset: 0;
-  animation: bloom-draw 3s ease-in-out infinite;
+@keyframes house-rub {
+  from { clip-path: inset(0 100% 0 0); }
+  to   { clip-path: inset(0 0 0 0); }
 }
 
-.house-bloom-ring:nth-child(1) { animation-delay: 0ms; }
-.house-bloom-ring:nth-child(2) { animation-delay: 120ms; }
-.house-bloom-ring:nth-child(3) { animation-delay: 240ms; }
-.house-bloom-ring:nth-child(4) { animation-delay: 360ms; }
-.house-bloom-ring:nth-child(5) { animation-delay: 480ms; }
-
-@keyframes bloom-draw {
-  0%   { stroke-dashoffset: 1200; opacity: 0.25; }
-  45%  { stroke-dashoffset: 0;    opacity: 1; }
-  75%  { stroke-dashoffset: 0;    opacity: 1; }
-  100% { stroke-dashoffset: 1200; opacity: 0.25; }
+/* The wait: one streak being rubbed, loop after loop. It never fills and
+   never counts — no percentage, no bar, no step count, because nothing about
+   these waits is measurable. */
+.house-streak-wait {
+  animation: house-rub-wait 1.4s ease-in-out infinite;
 }
 
-/* Completion: the loop stops and the drawing settles level, the same gesture
-   the chapeau hero makes on load. Same curve, so the house has one motion
-   signature rather than two.
-
-   NOT APPLIED ON THIS SITE, and that is a decision rather than an oversight.
-   showState('result') hides the loading block the instant the analysis lands,
-   so the gesture would need a 700ms gate on the result path — the
-   highest-stakes branch in this repo (see CLAUDE.md on proxyClient.js) and the
-   one with no automated coverage, delaying a result the visitor waited up to a
-   minute for. The rules are copied anyway because divergence between the three
-   copies is the failure mode this whole arrangement guards against.
-   Known suite-wide as of v0.2: `is-settled` is applied in ZERO of the four
-   places spec 5.2 calls for — untilt's ContourBloom takes a `settled` prop no
-   call site passes, and the extension's sidepanel.js never adds the class. */
-.house-bloom.is-settled .house-bloom-ring {
-  animation: none;
-  stroke-dashoffset: 0;
-  opacity: 1;
+@keyframes house-rub-wait {
+  0%   { clip-path: inset(0 100% 0 0); }
+  55%  { clip-path: inset(0 0 0 0); }
+  80%  { clip-path: inset(0 0 0 0); opacity: 1; }
+  100% { clip-path: inset(0 0 0 0); opacity: 0; }
 }
 
-.house-bloom.is-settled {
-  animation: bloom-settle 700ms cubic-bezier(0.34, 1.36, 0.64, 1) both;
-}
-
-@keyframes bloom-settle {
-  from { transform: rotate(-3.2deg); }
-  to   { transform: rotate(0deg); }
-}
-
+/* Reduced motion: every streak renders complete, the waiting one included —
+   drawn whole and static. */
 @media (prefers-reduced-motion: reduce) {
-  .house-bloom-ring { animation: none; }
-  .house-bloom.is-settled { animation: none; transform: none; }
+  .house-streak,
+  .house-streak-wait { animation: none; }
 }
 
 /* --- The sample frame -------------------------------------------------------
-   Contract §2c. Copied verbatim from untilt's house.css (not adapted). A
-   real, saved result of a tool, shown inside one card the shell draws and the
-   tool fills. Shell tokens only. The top bar reads `--sample-bar`, then the
-   tool's `--accent`, then currentColor: read with a fallback and NEVER
-   declared here (same reason as .house-bloom; global.css sets --sample-bar).
-   The bar is an inset box-shadow, not a border-top: a shadow takes no space,
-   so the card's box and its content do not move by 4px when a copy omits it,
-   and it follows the rounded corners. Print drops shadows, hence the border
-   fallback is deliberately absent: the bar is decoration, the label carries
-   the provenance. */
+   Contract §2c. A real, saved result of a tool, shown inside one card the
+   shell draws and the tool fills. Shell tokens only, and no colour of its
+   own: since v3 the tool's metal appears in the frame only as its streaks,
+   so the frame carries no top bar. */
 .house-sample {
   background: var(--bg-card);
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   padding: var(--space-card);
-  box-shadow: inset 0 4px 0 0 var(--sample-bar, var(--accent, currentColor));
 }
 
 .house-sample-label {
