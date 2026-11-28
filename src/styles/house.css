@@ -79,6 +79,17 @@
   src: url('/fonts/schibsted-grotesk-latin.woff2') format('woff2');
 }
 
+/* The real italic, so a quote set in italic is never a browser-synthesised
+   oblique (the family otherwise has the roman alone). Same file in all three
+   copies. */
+@font-face {
+  font-family: 'Schibsted Grotesk';
+  font-style: italic;
+  font-weight: 400 800;
+  font-display: optional;
+  src: url('/fonts/schibsted-grotesk-italic-latin.woff2') format('woff2');
+}
+
 :root {
   color-scheme: light;
   --bg: #FFFFFF;
@@ -265,22 +276,22 @@
 }
 
 @keyframes house-rub {
-  from { clip-path: inset(0 100% 0 0); }
-  to   { clip-path: inset(0 0 0 0); }
+  from { clip-path: inset(-50% 100% -50% 0); }
+  to   { clip-path: inset(-50% 0 -50% 0); } /* negative top/bottom: the rubbed edge is not cut flat */
 }
 
 /* The wait: one streak being rubbed, loop after loop. It never fills and
    never counts — no percentage, no bar, no step count, because nothing about
    these waits is measurable. */
 .house-streak-wait {
-  animation: house-rub-wait 1.4s ease-in-out infinite;
+  animation: house-rub-wait 0.9s ease-in-out infinite alternate;
 }
 
 @keyframes house-rub-wait {
-  0%   { clip-path: inset(0 100% 0 0); }
-  55%  { clip-path: inset(0 0 0 0); }
-  80%  { clip-path: inset(0 0 0 0); opacity: 1; }
-  100% { clip-path: inset(0 0 0 0); opacity: 0; }
+  /* A short streak rubbed back and forth across a fixed track: the gesture,
+     never a fill, so it cannot read as progress. */
+  from { clip-path: inset(-50% 70% -50% 0); }
+  to   { clip-path: inset(-50% 0 -50% 70%); }
 }
 
 /* Reduced motion: every streak renders complete, the waiting one included —

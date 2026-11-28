@@ -30,10 +30,9 @@ export const landingCopy = {
     // in a heading further down a page that no longer opens with it.
     // One style, no emphasised word (house v3, « Le trait »).
     heroTitle: 'Does this argument hold up?',
-    // Owner decision 16 (2026-10-10) set this at two lines at 1440. Since v3
-    // (19px lede, the chips folded in as the last sentence) it renders three
-    // lines there (measured 2026-11-28): an open question for the owner, not
-    // a settled layout. The "does not check facts" claim stays first. The false-premises caveat that used to close
+    // Owner decision 16 (2026-10-10) set this at two lines at 1440; since v3
+    // (19px lede, the chips folded in as the last sentence) it renders three,
+    // which the owner approved on 2026-11-28, superseding that decision. The "does not check facts" claim stays first. The false-premises caveat that used to close
     // this lede now sits next to the score (strings.js scoreCaveat), where a
     // good score on a falsehood is actually read. The last sentence is what
     // the three hero chips used to say (v3 folded them into the lede).

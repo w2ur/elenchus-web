@@ -429,6 +429,9 @@ h2 {
    design-detect line-length heuristic did, at ~113 characters) saw the box
    width instead of the real measure. Every .notice wraps its text in one.
 
+   [v3 note, 2026-11-28: the figures below were measured under DM Sans and
+   have NOT been re-measured under Schibsted Grotesk; re-measure before
+   relying on them.]
    46ch, below the paragraphs' 48ch, holds the longest notice line at 72
    rendered characters under DM Sans and 65 under the fallback (Chrome, 1440,
    EN+FR on / and /bookmarklet/, 2026-10-10). The old 54ch reached 88 under
@@ -1034,10 +1037,20 @@ a.card:hover {
   gap: 0.625rem;
 }
 
-.sample-streaks li {
+/* One grid for the whole list, each row a subgrid: every streak is measured
+   against the SAME track, so its width is a true share of the longest (a grid
+   per row sized each track to its own label, so a longer quote could draw a
+   shorter bar). */
+.sample-streaks.house-stone {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.75rem;
+  gap: 0.625rem 0.75rem;
+}
+
+.sample-streaks li {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
   align-items: center;
   max-width: none;
 }
@@ -1088,7 +1101,8 @@ main ul:not([class], [id]) > li {
   max-width: 48ch;
 }
 
-/* 48ch caps the measure inside the 48rem column. A `ch` is the width of
+/* 48ch caps the measure inside the 48rem column. [v3 note, 2026-11-28: the DM Sans
+   figures below predate Schibsted Grotesk and were not re-measured.] A `ch` is the width of
    "0", wider than the average letter, and by how much depends on the font:
    about 0.684em in DM Sans against about 0.63em in the fallback, so the
    same ch count renders MORE characters a line in DM Sans. Measured in
@@ -1460,6 +1474,10 @@ main .example-text .example-text-label {
      print an empty ruled strip at the top of every page. */
   .house-bar,
   .house,
+  /* The streaks are background-only bars with pale labels on the stone:
+     on paper the bars vanish and the labels print near-white on white. The
+     flaw cards below carry every word, so the stone simply goes. */
+  .sample-streaks,
   .tool-nav-bar,
   #turnstile-container,
   #analyze-form,

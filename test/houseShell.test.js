@@ -320,11 +320,13 @@ describe('the v3 shell', () => {
     expect(statSync('public/fonts/schibsted-grotesk-latin.woff2').size).toBeLessThan(60_000);
     expect(houseCss).toMatch(/font-family:\s*'Schibsted Grotesk';\s*font-style:\s*normal;\s*font-weight:\s*400 800;[^}]*schibsted-grotesk-latin\.woff2/);
     expect(readFileSync('public/fonts/OFL-schibsted-grotesk.txt', 'utf-8')).toMatch(/Copyright 2023 The Schibsted-Grotesk Project Authors/);
-    // One @font-face, and the retired faces are gone from the stylesheets
-    // and from public/fonts/ (a file left there would still be served).
-    expect(houseRules.match(/@font-face/g) ?? []).toHaveLength(1);
+    // Two @font-face (the roman and its real italic, so an italic quote is
+    // never a synthesised oblique), and the retired faces are gone from the
+    // stylesheets and from public/fonts/ (a file left there would still be served).
+    expect(houseRules.match(/@font-face/g) ?? []).toHaveLength(2);
+    expect(houseCss).toMatch(/font-family:\s*'Schibsted Grotesk';\s*font-style:\s*italic;[^}]*schibsted-grotesk-italic-latin\.woff2/);
     expect(stripComments(css + houseCss)).not.toMatch(/Instrument|DM Sans|Georgia/);
-    expect(readdirSync('public/fonts').sort()).toEqual(['OFL-schibsted-grotesk.txt', 'schibsted-grotesk-latin.woff2']);
+    expect(readdirSync('public/fonts').sort()).toEqual(['OFL-schibsted-grotesk.txt', 'schibsted-grotesk-italic-latin.woff2', 'schibsted-grotesk-latin.woff2']);
   });
   it('explicit theme classes override the media query in both directions', () => {
     expect(houseCss).toMatch(/:root\.dark\s*\{[^}]*--bg:\s*#0E1011;/i);
@@ -668,7 +670,10 @@ describe('the wait is the waiting streak', () => {
     // The Elenchus principle, held by every surface: name the method, never
     // progress. A determinate indicator here would claim a measurement that
     // does not exist.
-    expect(houseRules).toMatch(/animation:\s*house-rub-wait 1\.4s ease-in-out infinite/);
+    expect(houseRules).toMatch(/animation:\s*house-rub-wait 0\.9s ease-in-out infinite alternate/);
+    // A short streak slides across a fixed track: neither end is a full bar.
+    const wait = houseRules.slice(houseRules.indexOf('@keyframes house-rub-wait'));
+    expect(wait.slice(0, wait.indexOf('}\n}') + 3)).not.toMatch(/inset\([^)]*\b0 -50% 0\)/);
     expect(houseRules).not.toMatch(/<progress|role="progressbar"/);
   });
 
@@ -858,8 +863,8 @@ describe('the front page is the analyzer', () => {
 describe('the front page does not reflow its own form when fonts finish loading', () => {
   it('the house face is font-display: optional, so it cannot swap in after first paint', () => {
     const blocks = [...houseCss.matchAll(/font-family: 'Schibsted Grotesk';[\s\S]*?\}/g)];
-    expect(blocks.length).toBe(1);
-    expect(blocks[0][0]).toMatch(/font-display:\s*optional/);
+    expect(blocks.length).toBe(2); // the roman and its italic
+    for (const b of blocks) expect(b[0]).toMatch(/font-display:\s*optional/);
   });
 
   it('the Turnstile widget reserves its own box so mounting cannot push the Landing block down', () => {
@@ -1405,6 +1410,7 @@ describe('page components take the house geometry (spec §6)', () => {
 
   // Regression: f9e42fc — the measure capped paragraphs only, so the install
   // page's list items ran ~95-100 characters a line beside capped paragraphs.
+  // [v3, 2026-11-28: measured under DM Sans; not re-measured under Schibsted.]
   // 48ch/46ch were measured in Chrome at 1440 in BOTH DM Sans and the
   // fallback (2026-10-10): longest line 75/72 for prose, 72/65 for notices.
   // The old 60ch/54ch were sized in the fallback only and reached 93/88
@@ -1568,4 +1574,23 @@ describe('the pinned Vite CSS target (astro.config.mjs) leaves no opaque fallbac
       }
     });
   }
+});
+
+// Regression (code review, 2026-11-28): each streak row was its own grid, so
+// a longer flaw-type label narrowed that row's track and a longer quote could
+// draw a shorter bar. One grid for the list, each row a subgrid.
+describe('saved-run streaks share one scale', () => {
+  it('the list is one grid and every row a subgrid of it', () => {
+    expect(css).toMatch(/\.sample-streaks\.house-stone\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto/);
+    expect(css).toMatch(/\.sample-streaks li\s*\{[^}]*grid-template-columns:\s*subgrid/);
+  });
+});
+
+// Regression (code review, 2026-11-28): printed, the background-only bars
+// vanished and their pale labels printed near-white on white.
+describe('print drops the stone of streaks', () => {
+  it('hides .sample-streaks under @media print', () => {
+    const print = css.slice(css.indexOf('@media print'));
+    expect(print.slice(0, print.indexOf('display: none'))).toMatch(/\.sample-streaks,/);
+  });
 });

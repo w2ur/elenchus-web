@@ -428,8 +428,8 @@ live regions, never `role="alert"`.
 own scheme decides which is legal, and only `--on-accent` tracks that
 automatically (status badges pair their own ink per scheme). **Any new use of
 `--accent` as text is a bug**: it has never cleared AA in light mode on any
-background this site uses — reach for `--link`. Borders are not this rule's
-concern (3:1 non-text floor, already cleared). Every value and every retired
+background this site uses — reach for `--link`. Borders and indicators are this rule's concern too: gold `--accent` is
+2.61:1 on the white bench, under the 3:1 non-text floor, so they take `--link`. Every value and every retired
 colour is pinned in `test/houseShell.test.js`; read the numbers there, and
 load the `elenchus-web-palette` skill before changing one.
 
