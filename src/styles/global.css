@@ -937,6 +937,9 @@ a.card:hover {
   color: var(--on-score-weak);
 }
 .score-badge:not(.strong):not(.moderate):not(.weak) {
+  /* Deliberate: `unargued` ("nothing to refute") shares this neutral style
+     with `unknown`. It is a state, not a grade on the strong-to-weak scale,
+     so it takes no score colour and no new token. */
   background: var(--line);
   color: var(--muted);
 }
