@@ -8,7 +8,7 @@
 // wrangler.toml, so a sample is exactly what the free tier would have served.
 // The fence-strip below mirrors elenchus-proxy/src/index.js, and so does the
 // grade: the Worker overwrites the model's `score` with `scoreFromFlaws` from
-// elenchus-proxy/src/score.mjs (rule score-v1) and adds `meta`, so the stored
+// elenchus-proxy/src/score.mjs (the rule's own version is stored as `meta.scoreRule`) and adds `meta`, so the stored
 // `result` carries the computed score and the model's own as `meta.modelScore`. The result must
 // pass `looksLikeAnalysis`, and the whole record src/lib/samples.js's
 // validateSampleFile(), before anything is written; the build runs that same
@@ -35,10 +35,14 @@ import { MAX_TEXT_LENGTH, MIN_TEXT_LENGTH } from '../src/lib/limits.js';
 import { SAMPLE_IDS as IDS, SAMPLE_LANGS as LANGS, validateSampleFile } from '../src/lib/samples.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const WRANGLER = join(ROOT, '..', 'elenchus-proxy', 'wrangler.toml');
-const PROMPT = join(ROOT, '..', 'elenchus-proxy', 'src', 'prompt.mjs');
-const SCORE_RULE = join(ROOT, '..', 'elenchus-proxy', 'src', 'score.mjs');
-const TESTBED = join(ROOT, '..', 'elenchus', 'testbed');
+// ELENCHUS_PROXY_DIR names another elenchus-proxy checkout (a worktree, say),
+// as it does for rescore-samples.mjs and the extension's scripts.
+const proxyDir = (env) => env.ELENCHUS_PROXY_DIR || join(ROOT, '..', 'elenchus-proxy');
+const WRANGLER = join(proxyDir(process.env), 'wrangler.toml');
+const PROMPT = join(proxyDir(process.env), 'src', 'prompt.mjs');
+const SCORE_RULE = join(proxyDir(process.env), 'src', 'score.mjs');
+// ELENCHUS_DIR names another elenchus (extension) checkout, for its testbed.
+const TESTBED = join(process.env.ELENCHUS_DIR || join(ROOT, '..', 'elenchus'), 'testbed');
 const INPUT_DIR = join(ROOT, 'scripts', 'samples-input');
 const OUT_DIR = join(ROOT, 'src', 'data', 'samples');
 
@@ -78,7 +82,7 @@ export async function loadPrompt(promptPath = PROMPT) {
  * dynamically imported for the same reason as loadPrompt.
  *
  * @param {string} [scorePath]
- * @returns {Promise<{ scoreFromFlaws: (flaws: unknown) => string, SCORES: string[], SCORE_RULE_VERSION: string }>}
+ * @returns {Promise<{ finalizeAnalysis?: (analysis: any) => { analysis: any, typeMisses: number }, scoreFromFlaws: (flaws: unknown, argues?: unknown) => string, SCORES: string[], MODEL_SCORES?: string[], SCORE_RULE_VERSION: string }>}
  */
 export async function loadScoreRule(scorePath = SCORE_RULE) {
   if (!existsSync(scorePath)) {
@@ -89,15 +93,26 @@ export async function loadScoreRule(scorePath = SCORE_RULE) {
 
 /**
  * What the Worker does to an analysis after the shape check: the model's grade
- * moves to `meta.modelScore` and `score` becomes the rule's. `meta` is always
- * overwritten, so a model-emitted one cannot survive.
+ * moves to `meta.modelScore` and `score` becomes the rule's, computed from the
+ * flaw list and the model's `argues` flag (absent reads as argued). `meta` is always
+ * overwritten, so a model-emitted one cannot survive. A rule that exports
+ * `finalizeAnalysis` (score-v2 and later) is applied whole, as the Worker does:
+ * canonical flaw types, the `argues` clamp and the score; a v1 module falls
+ * back to the score alone.
  */
 export function applyScoreRule(result, rule, servedBy) {
-  const modelScore = rule.SCORES.includes(result.score) ? result.score : null;
+  // What the model may pick: MODEL_SCORES when the rule exports it (the model
+  // never emits `unargued`), else the three-grade enum of rule v1.
+  const modelScores = rule.MODEL_SCORES ?? ['strong', 'moderate', 'weak'];
+  const modelScore = modelScores.includes(result.score) ? result.score : null;
+  const meta = { servedBy, modelScore, scoreRule: rule.SCORE_RULE_VERSION };
+  if (typeof rule.finalizeAnalysis === 'function') {
+    return { ...rule.finalizeAnalysis(result).analysis, meta };
+  }
   return {
     ...result,
-    score: rule.scoreFromFlaws(result.flaws),
-    meta: { servedBy, modelScore, scoreRule: rule.SCORE_RULE_VERSION },
+    score: rule.scoreFromFlaws(result.flaws, result.argues),
+    meta,
   };
 }
 
@@ -179,10 +194,10 @@ export async function run(argv, deps = {}) {
     out = (s) => console.log(s),
     err = (s) => console.error(s),
     outDir = OUT_DIR,
-    wranglerPath = WRANGLER,
-    promptPath = PROMPT,
-    scorePath = SCORE_RULE,
-    testbedDir = TESTBED,
+    wranglerPath = env.ELENCHUS_PROXY_DIR ? join(proxyDir(env), 'wrangler.toml') : WRANGLER,
+    promptPath = env.ELENCHUS_PROXY_DIR ? join(proxyDir(env), 'src', 'prompt.mjs') : PROMPT,
+    scorePath = env.ELENCHUS_PROXY_DIR ? join(proxyDir(env), 'src', 'score.mjs') : SCORE_RULE,
+    testbedDir = env.ELENCHUS_DIR ? join(env.ELENCHUS_DIR, 'testbed') : TESTBED,
     inputDir = INPUT_DIR,
     now = () => new Date(),
   } = deps;

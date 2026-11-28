@@ -12,7 +12,8 @@
 // constants in ~/Dev/elenchus/sidepanel/sidepanel.js — cited by name and
 // file, never by line: that's a different repo, moving independently, and
 // that file is the source of truth, not the plan snippet that proposed
-// this one.
+// this one. `unargued` is the grade the Worker's rule gives a text that
+// argues no general claim; the model itself never emits it.
 // REASONS mirrors the elenchus-proxy Worker's 429 `reason` enum
 // ('ip' | 'service').
 //
@@ -23,7 +24,7 @@
 export const SEVERITIES = ['minor', 'significant', 'critical'];
 
 /** @type {readonly string[]} */
-export const SCORES = ['strong', 'moderate', 'weak'];
+export const SCORES = ['strong', 'moderate', 'weak', 'unargued'];
 
 /** @type {readonly string[]} */
 export const REASONS = ['ip', 'service'];

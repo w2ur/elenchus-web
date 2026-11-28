@@ -12,7 +12,7 @@ describe('enum values (must match ~/Dev/elenchus/sidepanel/sidepanel.js verbatim
   });
 
   it('SCORES matches the extension source of truth', () => {
-    expect(SCORES).toEqual(['strong', 'moderate', 'weak']);
+    expect(SCORES).toEqual(['strong', 'moderate', 'weak', 'unargued']);
   });
 
   it('REASONS matches the Worker 429 reason enum', () => {

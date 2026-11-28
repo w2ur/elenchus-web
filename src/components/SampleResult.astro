@@ -64,7 +64,7 @@ const lengths = streakLengths(view.flaws);
     <p class="score-caveat">{T.scoreCaveat}</p>
   </div>
 
-  <H class="result-heading">{T.flawsHeading}{" "}<span class="count-badge">{view.flawsCount}</span></H>
+  {!view.unargued && <H class="result-heading">{T.flawsHeading}{" "}<span class="count-badge">{view.flawsCount}</span></H>}
   {view.flaws.length > 0 && (
     <ol class="sample-streaks house-stone" aria-label={T.streaksLabel}>
       {view.flaws.map((flaw, i) => (
@@ -75,7 +75,7 @@ const lengths = streakLengths(view.flaws);
       ))}
     </ol>
   )}
-  {view.flaws.length === 0 ? (
+  {view.unargued ? null : view.flaws.length === 0 ? (
     <p class="no-flaws">{T.noFlaws}</p>
   ) : (
     view.flaws.map((flaw) => (

@@ -1,24 +1,26 @@
 #!/usr/bin/env node
 // Rescores the frozen samples offline, from the flaws they already store.
 //
-// The Worker computes the grade from the flaw list (rule score-v1,
-// elenchus-proxy/src/score.mjs) instead of letting the model pick it. A sample
+// The Worker computes the grade from the flaw list and the model's `argues`
+// flag (elenchus-proxy/src/score.mjs; its version is `meta.scoreRule`) instead of letting the model pick it. A sample
 // frozen before that carries the model's own grade, so it can disagree with
 // the grade the live site would now give the same flaws. Re-freezing would
 // spend paid requests and re-roll the flaws; this rewrites only the grade:
-// `result.score = scoreFromFlaws(result.flaws)`, with the old grade kept as
+// `result.score = scoreFromFlaws(result.flaws, result.argues)`, with the old grade kept as
 // `result.meta.modelScore` (and `servedBy: null`, since the request is not
 // replayed) beside `scoreRule`, the same additive `meta` the Worker returns.
 // Nothing else in the record changes: not `attempt`, not `rerunReason`.
 //
-// The rule is imported from the sibling elenchus-proxy repo, not copied,
+// The rule is imported from the sibling elenchus-proxy repo (or from the
+// checkout named by ELENCHUS_PROXY_DIR, e.g. a worktree), not copied,
 // dynamically and on the run path only (as freeze-sample.mjs does).
 //
 // Usage:
 //   node scripts/rescore-samples.mjs            rewrite the samples (idempotent)
 //   node scripts/rescore-samples.mjs --check    change nothing; verify that every
 //                                               sample satisfies
-//                                               result.score === scoreFromFlaws(result.flaws)
+//                                               result.score === scoreFromFlaws(result.flaws, result.argues)
+//                                               and meta.scoreRule is the rule's version
 //
 // Exit: 0 healthy (written, or every sample consistent), 1 a finding (--check
 // found a mismatch, or a file is unreadable/invalid), 2 could not run.
@@ -38,9 +40,16 @@ const SAMPLES_DIR = join(ROOT, 'src', 'data', 'samples');
  */
 export function rescoreRecord(record, rule) {
   const { result } = record;
-  const computed = rule.scoreFromFlaws(result.flaws);
+  const computed = rule.scoreFromFlaws(result.flaws, result.argues);
   if (result.meta?.scoreRule === rule.SCORE_RULE_VERSION && result.score === computed) {
     return { record, changed: false };
+  }
+  // A sample already carrying `meta` keeps the model's own grade and the
+  // serving model it recorded: only the grade and the rule version move.
+  // applyScoreRule would read the stored (computed) score as the model's.
+  if (result.meta && typeof result.meta === 'object') {
+    const meta = { ...result.meta, scoreRule: rule.SCORE_RULE_VERSION };
+    return { record: { ...record, result: { ...result, score: computed, meta } }, changed: true };
   }
   return { record: { ...record, result: applyScoreRule(result, rule, null) }, changed: true };
 }
@@ -55,7 +64,8 @@ export async function run(argv, deps = {}) {
     out = (s) => console.log(s),
     err = (s) => console.error(s),
     samplesDir = SAMPLES_DIR,
-    scorePath,
+    env = process.env,
+    scorePath = env.ELENCHUS_PROXY_DIR ? join(env.ELENCHUS_PROXY_DIR, 'src', 'score.mjs') : undefined,
   } = deps;
 
   const check = argv.includes('--check');
@@ -99,13 +109,17 @@ export async function run(argv, deps = {}) {
       continue;
     }
 
-    const computed = rule.scoreFromFlaws(record.result.flaws);
+    const computed = rule.scoreFromFlaws(record.result.flaws, record.result.argues);
     if (check) {
-      if (record.result.score === computed) {
-        out(`${name}: ok (${computed}).`);
-      } else {
+      const storedRule = record.result.meta?.scoreRule;
+      if (record.result.score !== computed) {
         err(`${name}: MISMATCH, stored ${record.result.score}, scoreFromFlaws gives ${computed}.`);
         findings += 1;
+      } else if (storedRule !== rule.SCORE_RULE_VERSION) {
+        err(`${name}: STALE RULE, meta.scoreRule is ${storedRule ?? 'absent'}, the rule is ${rule.SCORE_RULE_VERSION}.`);
+        findings += 1;
+      } else {
+        out(`${name}: ok (${computed}).`);
       }
       continue;
     }

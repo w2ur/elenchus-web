@@ -7,19 +7,25 @@
 # ~/Dev/elenchus/scripts/check-prompt-sync.sh.
 #
 # Deliberately narrow. This repo's src/lib/strings.js and the extension's
-# i18n/strings.js share more key names than severities/scores, and some of
+# i18n/strings.js share more key names than severities/scores/flawTypes, and some of
 # those are INTENTIONALLY different: this site has no settings page for the
 # extension's own wording to point at, so its free-tier disclosure is its own
 # one-line note (freeTierLine) rather than the extension's freeTierNotice*
 # sentence (see the file comment atop src/lib/strings.js). Comparing every
 # shared key would red on that every single run, and a check that cries wolf
-# gets disabled — so only severities/scores are compared, explicitly, below.
+# gets disabled — so only severities/scores/flawTypes are compared,
+# explicitly, below. `flawTypes` is the French label table for the closed list
+# of flaw types; the extension's copy is the source.
 #
 # Exits 1 on drift, 2 if either file is missing or cannot be read.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WEB_STRINGS="${1:-$SCRIPT_DIR/../src/lib/strings.js}"
+# The default is the MAIN extension checkout, not a worktree: a label added on an
+# extension branch reads as drift here until that branch is merged, so the
+# extension branch merges first. Pass the worktree path as the second argument
+# to compare against a branch.
 EXT_STRINGS="${2:-$HOME/Dev/elenchus/i18n/strings.js}"
 
 for path in "$WEB_STRINGS" "$EXT_STRINGS"; do
@@ -37,7 +43,7 @@ const [webPath, extPath] = process.argv.slice(1);
 
 // The only tables this script is responsible for. The free-tier copy is
 // excluded on purpose — see the file header above.
-const TABLES = ["severities", "scores"];
+const TABLES = ["severities", "scores", "flawTypes"];
 const LANGS = ["en", "fr"];
 
 async function loadWebStrings(p) {
@@ -90,11 +96,11 @@ function loadExtensionStrings(p) {
   }
 
   if (drifts.length === 0) {
-    console.log("OK — severity/score labels are identical in both repos (en + fr).");
+    console.log("OK — severity/score/flaw-type labels are identical in both repos (en + fr).");
     process.exit(0);
   }
 
-  console.log("DRIFT — severity/score labels differ between elenchus-web and elenchus:");
+  console.log("DRIFT — severity/score/flaw-type labels differ between elenchus-web and elenchus:");
   for (const line of drifts) {
     console.log(`  ${line}`);
   }

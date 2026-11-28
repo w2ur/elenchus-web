@@ -143,7 +143,7 @@ export const strings = {
     // the sample's own `translated` flag, so EN carries a neutral twin.
     sampleTranslated: 'Text translated from the original',
 
-    scores: { strong: 'strong', moderate: 'moderate', weak: 'weak', unknown: 'unknown' },
+    scores: { strong: 'strong', moderate: 'moderate', weak: 'weak', unargued: 'nothing to refute', unknown: 'unknown' },
     severities: { minor: 'minor', significant: 'significant', critical: 'critical' },
 
     // The export controls above a result (src/lib/exportMarkdown.js).
@@ -275,7 +275,36 @@ export const strings = {
     sampleLabel: (date, model, prompt) => `Analyse enregistrée · ${date} · ${model} · prompt ${prompt} · générée par IA`,
     sampleTranslated: "Texte traduit de l'original anglais",
 
-    scores: { strong: 'solide', moderate: 'modéré', weak: 'faible', unknown: 'inconnu' },
+    scores: { strong: 'solide', moderate: 'modéré', weak: 'faible', unargued: 'rien à réfuter', unknown: 'inconnu' },
+    // The model's flaw types are the closed English list of the v3 prompt
+    // (enforced by an enum in the Worker's schema); the French label comes
+    // from this table, keyed by the English name, with the raw name as the
+    // fallback (render.js flawTypeLabel). Hand-copied from the extension's
+    // `flawTypes` in i18n/strings.js, which is the source; check-labels-sync.sh
+    // compares the two.
+    flawTypes: {
+      'Non sequitur': 'Non-séquitur',
+      'Circular reasoning': 'Raisonnement circulaire',
+      'False dilemma': 'Faux dilemme',
+      'Hasty generalization': 'Généralisation hâtive',
+      'Slippery slope': 'Pente glissante',
+      'Correlation as causation': 'Corrélation prise pour causalité',
+      'Post hoc ergo propter hoc': 'Post hoc ergo propter hoc',
+      'Single cause fallacy': 'Cause unique',
+      'Reversed causation': 'Causalité inversée',
+      'Cherry-picking': 'Sélection biaisée des faits',
+      'Anecdote as proof': 'Anecdote comme preuve',
+      'Appeal to authority': 'Appel à l’autorité',
+      'Survivorship bias': 'Biais du survivant',
+      'Moving the goalposts': 'Déplacement des critères',
+      'Straw man': 'Homme de paille',
+      'Ad hominem': 'Attaque ad hominem',
+      'Appeal to emotion': 'Appel à l’émotion',
+      'Appeal to nature/tradition': 'Appel à la nature ou à la tradition',
+      'Loaded question': 'Question tendancieuse',
+      'Whataboutism': 'Diversion',
+      'Analyzer manipulation': 'Manipulation de l’analyseur',
+    },
     severities: { minor: 'mineure', significant: 'significative', critical: 'critique' },
 
     // Voir le commentaire du bloc `en`.

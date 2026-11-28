@@ -1,9 +1,11 @@
 // @vitest-environment node
 // scripts/rescore-samples.mjs: rewrites frozen samples from their stored flaws
-// (score-v1) and, with --check, verifies every sample satisfies
-// result.score === scoreFromFlaws(result.flaws).
+// (the rule's own version, meta.scoreRule) and, with --check, verifies every
+// sample satisfies result.score === scoreFromFlaws(result.flaws, result.argues)
+// and carries the rule's version.
 //
-// The rule is imported from the sibling repo ../elenchus-proxy. Without it
+// The rule is imported from the sibling repo ../elenchus-proxy (or the checkout
+// named by ELENCHUS_PROXY_DIR). Without it
 // these tests FAIL naming what is missing; they never skip, since a skipped
 // pin reads as a passing one. Run with `npm run test:samples`; `npm test`
 // excludes this file so a fresh clone (and Netlify's builder) stays green.
@@ -16,7 +18,7 @@ import { run, rescoreRecord } from '../scripts/rescore-samples.mjs';
 import { loadScoreRule } from '../scripts/freeze-sample.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SCORE_PATH = join(ROOT, '..', 'elenchus-proxy', 'src', 'score.mjs');
+const SCORE_PATH = join(process.env.ELENCHUS_PROXY_DIR || join(ROOT, '..', 'elenchus-proxy'), 'src', 'score.mjs');
 const REAL_DIR = join(ROOT, 'src', 'data', 'samples');
 
 const flaw = (severity) => ({ type: 't', quote: 'q', explanation: 'e', severity });
@@ -67,7 +69,7 @@ describe('rescoreRecord', () => {
     const { record: next, changed } = rescoreRecord(record('3-short', 'en', 'weak', ['significant', 'significant', 'minor']), rule);
     expect(changed).toBe(true);
     expect(next.result.score).toBe('moderate');
-    expect(next.result.meta).toEqual({ servedBy: null, modelScore: 'weak', scoreRule: 'v1' });
+    expect(next.result.meta).toEqual({ servedBy: null, modelScore: 'weak', scoreRule: rule.SCORE_RULE_VERSION });
     expect(next.attempt).toBe(1);
     expect(next.rerunReason).toBeNull();
   });
@@ -124,14 +126,14 @@ describe('rescore-samples run', () => {
 });
 
 describe('committed samples', () => {
-  it('every sample satisfies result.score === scoreFromFlaws(result.flaws) and carries score-v1 meta', async () => {
+  it('every sample satisfies result.score === scoreFromFlaws(result.flaws) and carries the rule version in its meta', async () => {
     const rule = await loadScoreRule();
     const files = readdirSync(REAL_DIR).filter((f) => f.endsWith('.json')).sort();
     expect(files.length).toBe(6);
     for (const f of files) {
       const { result } = JSON.parse(readFileSync(join(REAL_DIR, f), 'utf8'));
-      expect([f, result.score]).toEqual([f, rule.scoreFromFlaws(result.flaws)]);
-      expect([f, result.meta?.scoreRule]).toEqual([f, 'v1']);
+      expect([f, result.score]).toEqual([f, rule.scoreFromFlaws(result.flaws, result.argues)]);
+      expect([f, result.meta?.scoreRule]).toEqual([f, rule.SCORE_RULE_VERSION]);
     }
   });
 });

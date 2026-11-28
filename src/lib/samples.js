@@ -101,6 +101,7 @@ export function validateSampleFile(s) {
     // build refuses it instead.
     if (!SCORES.includes(rec.result.score)) p.push('result.score is not one of SCORES');
     const flaws = Array.isArray(rec.result.flaws) ? rec.result.flaws : [];
+    if (rec.result.score === 'unargued' && flaws.length > 0) p.push('result.score is unargued but flaws are present');
     if (flaws.some((f) => !SEVERITIES.includes(f?.severity))) p.push('a flaw severity is not one of SEVERITIES');
   }
   return p;
