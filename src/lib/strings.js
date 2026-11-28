@@ -143,7 +143,7 @@ export const strings = {
     // the sample's own `translated` flag, so EN carries a neutral twin.
     sampleTranslated: 'Text translated from the original',
 
-    scores: { strong: 'strong', moderate: 'moderate', weak: 'weak', unargued: 'Nothing to refute', unknown: 'unknown' },
+    scores: { strong: 'strong', moderate: 'moderate', weak: 'weak', unargued: 'nothing to refute', unknown: 'unknown' },
     severities: { minor: 'minor', significant: 'significant', critical: 'critical' },
 
     // The export controls above a result (src/lib/exportMarkdown.js).
@@ -275,7 +275,7 @@ export const strings = {
     sampleLabel: (date, model, prompt) => `Analyse enregistrée · ${date} · ${model} · prompt ${prompt} · générée par IA`,
     sampleTranslated: "Texte traduit de l'original anglais",
 
-    scores: { strong: 'solide', moderate: 'modéré', weak: 'faible', unargued: 'Rien à réfuter', unknown: 'inconnu' },
+    scores: { strong: 'solide', moderate: 'modéré', weak: 'faible', unargued: 'rien à réfuter', unknown: 'inconnu' },
     // The model's flaw types are the closed English list of the v3 prompt
     // (enforced by an enum in the Worker's schema); the French label comes
     // from this table, keyed by the English name, with the raw name as the

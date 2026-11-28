@@ -5,7 +5,7 @@
 // elenchus-proxy and is exercised by rescoreSamples.samples.test.js), so this
 // file runs in a checkout without the sibling.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { applyScoreRule } from '../scripts/freeze-sample.mjs';
@@ -86,5 +86,30 @@ describe('rescore-samples --check', () => {
     expect(await check(record('unargued', false))).toBe(0);
     expect(await check(record('strong', false))).toBe(1);
     expect(errs.join('\n')).toMatch(/MISMATCH, stored strong, scoreFromFlaws gives unargued/);
+  });
+});
+
+describe('ELENCHUS_PROXY_DIR', () => {
+  let dir;
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'rescore-env-'));
+    mkdirSync(join(dir, 'proxy', 'src'), { recursive: true });
+    mkdirSync(join(dir, 'samples'));
+    writeFileSync(join(dir, 'proxy', 'src', 'score.mjs'), RULE_MODULE);
+    writeFileSync(join(dir, 'samples', '3-short.en.json'), JSON.stringify(record('unargued', false)));
+  });
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  it('loads score.mjs from the named checkout', async () => {
+    const errs = [];
+    const code = await run(['--check'], { samplesDir: join(dir, 'samples'), env: { ELENCHUS_PROXY_DIR: join(dir, 'proxy') }, out: () => {}, err: (s) => errs.push(s) });
+    expect([code, errs]).toEqual([0, []]);
+  });
+
+  it('a wrong directory is "could not run" (2), not a pass', async () => {
+    const errs = [];
+    const code = await run(['--check'], { samplesDir: join(dir, 'samples'), env: { ELENCHUS_PROXY_DIR: join(dir, 'nowhere') }, out: () => {}, err: (s) => errs.push(s) });
+    expect(code).toBe(2);
+    expect(errs.join('\n')).toMatch(/Cannot load the score rule/);
   });
 });

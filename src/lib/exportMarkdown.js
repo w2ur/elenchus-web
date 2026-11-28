@@ -63,9 +63,12 @@ export function exportFilename(date) { return `elenchus-analysis-${isoDay(date)}
 export function toMarkdown(result, { lang = 'en', date }) {
   const t = L[lang] ?? L.en;
   const score = oneOf(result.score, SCORES, 'unknown');
-  const out = [`# ${t.title} — ${isoDay(date)}`, '', `## ${t.summary}`, para(result.summary ?? ''), '', `## ${t.score}`, t.scores[score], '', `## ${t.flaws}`];
+  const out = [`# ${t.title} — ${isoDay(date)}`, '', `## ${t.summary}`, para(result.summary ?? ''), '', `## ${t.score}`, t.scores[score], ''];
   const flaws = Array.isArray(result.flaws) ? result.flaws : [];
-  if (flaws.length === 0) out.push(score === 'unargued' ? t.noneUnargued : t.none);
+  // The unargued state has no flaws section, as on the page: only its line.
+  if (flaws.length === 0 && score === 'unargued') out.push(t.noneUnargued);
+  else out.push(`## ${t.flaws}`);
+  if (flaws.length === 0 && score !== 'unargued') out.push(t.none);
   for (const f of flaws) out.push(`### ${para(typeLabel(t, f.type))} (${oneOf(f.severity, SEVERITIES, 'minor')})`, block(f.quote ?? ''), '', para(f.explanation ?? ''), '');
   // A blank line must separate the flaws section from Strengths, but the
   // flaws loop above already leaves one behind when there is at least one

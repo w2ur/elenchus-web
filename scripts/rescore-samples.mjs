@@ -11,7 +11,8 @@
 // replayed) beside `scoreRule`, the same additive `meta` the Worker returns.
 // Nothing else in the record changes: not `attempt`, not `rerunReason`.
 //
-// The rule is imported from the sibling elenchus-proxy repo, not copied,
+// The rule is imported from the sibling elenchus-proxy repo (or from the
+// checkout named by ELENCHUS_PROXY_DIR, e.g. a worktree), not copied,
 // dynamically and on the run path only (as freeze-sample.mjs does).
 //
 // Usage:
@@ -55,7 +56,8 @@ export async function run(argv, deps = {}) {
     out = (s) => console.log(s),
     err = (s) => console.error(s),
     samplesDir = SAMPLES_DIR,
-    scorePath,
+    env = process.env,
+    scorePath = env.ELENCHUS_PROXY_DIR ? join(env.ELENCHUS_PROXY_DIR, 'src', 'score.mjs') : undefined,
   } = deps;
 
   const check = argv.includes('--check');

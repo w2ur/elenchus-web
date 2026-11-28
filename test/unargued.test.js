@@ -41,7 +41,7 @@ describe.each(['en', 'fr'])('unargued on screen (%s)', (lang) => {
 
   it('labels the badge and shows no flaws heading, no "no flaws" line and no cards', () => {
     renderAnalysis(unargued, els, T);
-    expect(els.scoreBadgeEl.textContent).toBe(lang === 'en' ? 'Nothing to refute' : 'Rien à réfuter');
+    expect(els.scoreBadgeEl.textContent).toBe(lang === 'en' ? 'nothing to refute' : 'rien à réfuter');
     expect(els.scoreBadgeEl.className).toBe('score-badge unargued');
     expect(els.summaryEl.textContent).toBe(unargued.summary);
     expect(els.flawsHeadingEl.hidden).toBe(true);
@@ -106,10 +106,11 @@ describe('unargued in the Markdown export', () => {
   it.each([
     ['en', 'Nothing to refute', 'No argument to examine: nothing to refute.'],
     ['fr', 'Rien à réfuter', 'Aucun argument à examiner : rien à réfuter.'],
-  ])('%s: names the state and gives the flaws section a non-empty line', (lang, label, none) => {
+  ])('%s: names the state, has no flaws heading and prints only its line', (lang, label, none) => {
     const md = toMarkdown(unargued, { lang, date });
     expect(md).toContain(`\n${label}\n`);
     expect(md).toContain(`\n${none}\n`);
+    expect(md).not.toMatch(/## (Flaws|Failles)/);
     expect(md).not.toMatch(/\n(Strong|Solide)\n/);
   });
 
