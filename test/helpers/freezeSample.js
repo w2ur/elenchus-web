@@ -6,10 +6,12 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+// ELENCHUS_PROXY_DIR names another elenchus-proxy checkout, as it does for the scripts.
+export const PROXY_DIR = process.env.ELENCHUS_PROXY_DIR || join(ROOT, '..', 'elenchus-proxy');
 export const SIBLINGS = [
-  join(ROOT, '..', 'elenchus-proxy', 'src', 'prompt.mjs'),
-  join(ROOT, '..', 'elenchus-proxy', 'src', 'score.mjs'),
-  join(ROOT, '..', 'elenchus-proxy', 'wrangler.toml'),
+  join(PROXY_DIR, 'src', 'prompt.mjs'),
+  join(PROXY_DIR, 'src', 'score.mjs'),
+  join(PROXY_DIR, 'wrangler.toml'),
   join(ROOT, '..', 'elenchus', 'testbed'),
 ];
 
@@ -29,13 +31,14 @@ export const ANALYSIS = {
 };
 
 // What the Worker serves and this script stores: the model said 'weak', but one
-// significant flaw is 'moderate' under score-v1, and the model's grade moves
-// to meta.modelScore.
-export const STORED_RESULT = {
+// significant flaw is 'moderate' under the rule, and the model's grade moves
+// to meta.modelScore. The rule's version comes from the loaded rule, never a literal.
+/** @param {{ SCORE_RULE_VERSION: string }} rule */
+export const storedResult = (rule) => ({
   ...ANALYSIS,
   score: 'moderate',
-  meta: { servedBy: 'google/gemma-4-26b-a4b-it:free', modelScore: 'weak', scoreRule: 'v1' },
-};
+  meta: { servedBy: 'google/gemma-4-26b-a4b-it:free', modelScore: 'weak', scoreRule: rule.SCORE_RULE_VERSION },
+});
 
 /** @param {unknown} content @param {object} [extra] */
 export function mockFetch(content, extra = {}) {

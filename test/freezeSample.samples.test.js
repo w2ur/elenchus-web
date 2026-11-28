@@ -15,7 +15,7 @@ import {
 } from '../scripts/freeze-sample.mjs';
 import { looksLikeAnalysis } from '../src/lib/proxyClient.js';
 import { SAMPLE_IDS as IDS } from '../src/lib/samples.js';
-import { ANALYSIS, STORED_RESULT, mockFetch, requireSiblings } from './helpers/freezeSample.js';
+import { ANALYSIS, storedResult, mockFetch, requireSiblings } from './helpers/freezeSample.js';
 
 let outDir;
 let logs;
@@ -41,6 +41,7 @@ describe('freeze-sample run (needs ../elenchus-proxy and ../elenchus)', () => {
 
   it('writes the exact shape on success and sends the production request', async () => {
     const fetchImpl = mockFetch(JSON.stringify(ANALYSIS));
+    const rule = await loadScoreRule();
     const code = await run(['2-mixed', 'en'], deps({ fetchImpl }));
     expect(code).toBe(0);
     const saved = JSON.parse(readFileSync(join(outDir, '2-mixed.en.json'), 'utf8'));
@@ -53,7 +54,7 @@ describe('freeze-sample run (needs ../elenchus-proxy and ../elenchus)', () => {
       lang: 'en',
       title: 'Why remote work is destroying our industry',
       translated: false,
-      result: STORED_RESULT,
+      result: storedResult(rule),
       servedBy: 'google/gemma-4-26b-a4b-it:free',
       date: '2026-10-11',
       attempt: 1,
@@ -75,14 +76,14 @@ describe('freeze-sample run (needs ../elenchus-proxy and ../elenchus)', () => {
     expect(await run(['2-mixed', 'en'], deps({ fetchImpl: mockFetch(JSON.stringify(lying)) }))).toBe(0);
     const { result } = JSON.parse(readFileSync(join(outDir, '2-mixed.en.json'), 'utf8'));
     expect(result.score).toBe('moderate');
-    expect(result.meta).toEqual({ servedBy: 'google/gemma-4-26b-a4b-it:free', modelScore: 'strong', scoreRule: 'v1' });
+    expect(result.meta).toEqual({ servedBy: 'google/gemma-4-26b-a4b-it:free', modelScore: 'strong', scoreRule: (await loadScoreRule()).SCORE_RULE_VERSION });
   });
 
   it('applyScoreRule nulls a model score outside the enum and ignores a model-emitted meta', async () => {
     const rule = await loadScoreRule();
     const out = applyScoreRule({ ...ANALYSIS, score: 'excellent', meta: { scoreRule: 'spoofed' } }, rule, 'm');
     expect(out.score).toBe('moderate');
-    expect(out.meta).toEqual({ servedBy: 'm', modelScore: null, scoreRule: 'v1' });
+    expect(out.meta).toEqual({ servedBy: 'm', modelScore: null, scoreRule: rule.SCORE_RULE_VERSION });
   });
 
   it('buildRequestBody refuses a prompt module with no SAMPLING', async () => {
@@ -104,7 +105,7 @@ describe('freeze-sample run (needs ../elenchus-proxy and ../elenchus)', () => {
     expect(stripFences(fenced)).toBe(JSON.stringify(ANALYSIS));
     const code = await run(['1-sound', 'en'], deps({ fetchImpl: mockFetch(fenced) }));
     expect(code).toBe(0);
-    expect(JSON.parse(readFileSync(join(outDir, '1-sound.en.json'), 'utf8')).result).toEqual(STORED_RESULT);
+    expect(JSON.parse(readFileSync(join(outDir, '1-sound.en.json'), 'utf8')).result).toEqual(storedResult(await loadScoreRule()));
   });
 
   it.each([
