@@ -137,3 +137,11 @@ describe('ELENCHUS_PROXY_DIR', () => {
     expect(errs.join('\n')).toMatch(/Cannot load the score rule/);
   });
 });
+
+describe('validateSampleFile, unargued with flaws', () => {
+  it('rejects a saved run graded unargued that carries flaws', () => {
+    const rec = record('unargued', false);
+    rec.result.flaws = [{ type: 't', quote: 'q', explanation: 'e', severity: 'minor' }];
+    expect(validateSampleFile(rec)).toContain('result.score is unargued but flaws are present');
+  });
+});
