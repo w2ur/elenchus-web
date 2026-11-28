@@ -43,7 +43,7 @@ import { selectFailureState } from './errorState.js';
  * clamped through `oneOf()` downstream and a missing one degrades to
  * "unknown", visibly. The body now also carries an additive `meta`
  * (`servedBy`, `modelScore`, `scoreRule`) and the Worker computes `score`
- * from the flaw list (rule score-v1); neither is asserted here, and extra keys
+ * from the flaw list (the rule's version is `meta.scoreRule`); neither is asserted here, and extra keys
  * are ignored, so older and newer Workers both pass.
  *
  * @param {unknown} data

@@ -76,6 +76,9 @@ function plainText(value) {
  * @typedef {object} AnalysisView
  * @property {string} summary      plain text ('' unless the model sent a string)
  * @property {string} score        clamped to SCORES, or 'unknown'
+ * @property {boolean} unargued    score is 'unargued' AND there are no flaws: the
+ *   state with no flaws section at all. An 'unargued' score that arrives with
+ *   flaws is not trusted as that state, so the flaws stay visible.
  * @property {string} scoreLabel
  * @property {string} scoreClass   the badge's full class attribute
  * @property {FlawView[]} flaws
@@ -84,15 +87,30 @@ function plainText(value) {
  */
 
 /**
+ * The page-language label of a flaw type: the table entry for its English
+ * name, else the name as the model wrote it. `Object.hasOwn`, not a bare
+ * index: the type is attacker-influenced text, and `'toString'` must not
+ * resolve to a function on Object.prototype.
+ *
+ * @param {string} type
+ * @param {{ flawTypes?: Record<string, string> }} T
+ * @returns {string}
+ */
+export function flawTypeLabel(type, T) {
+  const table = T.flawTypes;
+  return table && Object.hasOwn(table, type) ? table[type] : type;
+}
+
+/**
  * @param {unknown} flaw
- * @param {{ severities: Record<string, string> }} T
+ * @param {{ severities: Record<string, string>, flawTypes?: Record<string, string> }} T
  * @returns {FlawView}
  */
 export function flawView(flaw, T) {
   const f = /** @type {{ type?: unknown, quote?: unknown, explanation?: unknown, severity?: unknown } | null | undefined} */ (flaw);
   const severity = oneOf(f?.severity, SEVERITIES, 'minor');
   return {
-    type: plainText(f?.type),
+    type: flawTypeLabel(plainText(f?.type), T),
     quote: plainText(f?.quote),
     explanation: plainText(f?.explanation),
     severity,
@@ -109,7 +127,7 @@ export function flawView(flaw, T) {
  * live one cannot clamp or filter differently.
  *
  * @param {unknown} result
- * @param {{ scores: Record<string, string>, severities: Record<string, string> }} T
+ * @param {{ scores: Record<string, string>, severities: Record<string, string>, flawTypes?: Record<string, string> }} T
  * @returns {AnalysisView}
  */
 export function analysisView(result, T) {
@@ -129,6 +147,7 @@ export function analysisView(result, T) {
     score,
     scoreLabel: T.scores[score] || score,
     scoreClass: `score-badge ${score === 'unknown' ? '' : score}`.trim(),
+    unargued: score === 'unargued' && flaws.length === 0,
     flaws,
     flawsCount: flaws.length === 0 ? '' : `(${flaws.length})`,
     strengths,
@@ -175,6 +194,8 @@ function flawCardFromView(view) {
  * @typedef {object} ResultElements
  * @property {HTMLElement} summaryEl
  * @property {HTMLElement} scoreBadgeEl
+ * @property {HTMLElement} [flawsHeadingEl] the flaws heading; hidden in the
+ *   unargued state, which has no flaws section
  * @property {HTMLElement} flawsCountEl
  * @property {HTMLElement} noFlawsEl
  * @property {HTMLElement} flawsListEl
@@ -192,7 +213,7 @@ function flawCardFromView(view) {
  *
  * @param {{ summary?: unknown, score?: unknown, flaws?: unknown, strengths?: unknown }} result
  * @param {ResultElements} elements
- * @param {{ scores: Record<string, string>, severities: Record<string, string> }} T
+ * @param {{ scores: Record<string, string>, severities: Record<string, string>, flawTypes?: Record<string, string> }} T
  */
 export function renderAnalysis(result, elements, T) {
   const view = analysisView(result, T);
@@ -215,7 +236,8 @@ export function renderAnalysis(result, elements, T) {
 
   elements.flawsListEl.innerHTML = '';
   elements.flawsCountEl.textContent = view.flawsCount;
-  elements.noFlawsEl.hidden = view.flaws.length > 0;
+  elements.noFlawsEl.hidden = view.unargued || view.flaws.length > 0;
+  if (elements.flawsHeadingEl) elements.flawsHeadingEl.hidden = view.unargued;
   for (const flaw of view.flaws) {
     elements.flawsListEl.appendChild(flawCardFromView(flaw));
   }
@@ -271,6 +293,7 @@ export function clearResult(elements) {
   elements.summaryEl.textContent = '';
   elements.scoreBadgeEl.textContent = '';
   elements.scoreBadgeEl.className = 'score-badge';
+  if (elements.flawsHeadingEl) elements.flawsHeadingEl.hidden = false;
   elements.flawsCountEl.textContent = '';
   elements.flawsListEl.innerHTML = '';
   elements.noFlawsEl.hidden = true;

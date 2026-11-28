@@ -8,7 +8,7 @@
 // wrangler.toml, so a sample is exactly what the free tier would have served.
 // The fence-strip below mirrors elenchus-proxy/src/index.js, and so does the
 // grade: the Worker overwrites the model's `score` with `scoreFromFlaws` from
-// elenchus-proxy/src/score.mjs (rule score-v1) and adds `meta`, so the stored
+// elenchus-proxy/src/score.mjs (the rule's own version is stored as `meta.scoreRule`) and adds `meta`, so the stored
 // `result` carries the computed score and the model's own as `meta.modelScore`. The result must
 // pass `looksLikeAnalysis`, and the whole record src/lib/samples.js's
 // validateSampleFile(), before anything is written; the build runs that same
@@ -78,7 +78,7 @@ export async function loadPrompt(promptPath = PROMPT) {
  * dynamically imported for the same reason as loadPrompt.
  *
  * @param {string} [scorePath]
- * @returns {Promise<{ scoreFromFlaws: (flaws: unknown) => string, SCORES: string[], SCORE_RULE_VERSION: string }>}
+ * @returns {Promise<{ scoreFromFlaws: (flaws: unknown, argues?: unknown) => string, SCORES: string[], SCORE_RULE_VERSION: string }>}
  */
 export async function loadScoreRule(scorePath = SCORE_RULE) {
   if (!existsSync(scorePath)) {
@@ -89,14 +89,15 @@ export async function loadScoreRule(scorePath = SCORE_RULE) {
 
 /**
  * What the Worker does to an analysis after the shape check: the model's grade
- * moves to `meta.modelScore` and `score` becomes the rule's. `meta` is always
+ * moves to `meta.modelScore` and `score` becomes the rule's, computed from the
+ * flaw list and the model's `argues` flag (absent reads as argued). `meta` is always
  * overwritten, so a model-emitted one cannot survive.
  */
 export function applyScoreRule(result, rule, servedBy) {
   const modelScore = rule.SCORES.includes(result.score) ? result.score : null;
   return {
     ...result,
-    score: rule.scoreFromFlaws(result.flaws),
+    score: rule.scoreFromFlaws(result.flaws, result.argues),
     meta: { servedBy, modelScore, scoreRule: rule.SCORE_RULE_VERSION },
   };
 }

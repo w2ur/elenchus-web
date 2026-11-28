@@ -1,0 +1,120 @@
+// The `unargued` grade: a text that argues no general claim gets no grade, and
+// the panel says "Nothing to refute" instead of "strong". The Worker computes
+// the grade (elenchus-proxy/src/score.mjs); this site only has to tolerate and
+// label it, on screen (render.js), in a saved run (SampleResult.astro) and in
+// the Markdown export — and never let a hostile `unargued` hide flaws.
+import { beforeEach, describe, expect, it } from 'vitest';
+import { analysisView, clearResult, flawTypeLabel, renderAnalysis } from '../src/lib/render.js';
+import { toMarkdown } from '../src/lib/exportMarkdown.js';
+import { strings } from '../src/lib/strings.js';
+
+const unargued = { summary: 'A personal story, not an argument.', score: 'unargued', argues: false, flaws: [], strengths: [] };
+const flaw = { type: 'Hasty generalization', quote: 'q', explanation: 'e', severity: 'minor' };
+const date = new Date(Date.UTC(2026, 10, 28));
+
+function buildElements() {
+  document.body.innerHTML = `
+    <p id="result-summary"></p>
+    <span id="result-score"></span>
+    <h2 id="flaws-heading">Flaws <span id="flaws-count"></span></h2>
+    <p id="no-flaws" hidden></p>
+    <div id="flaws-list"></div>
+    <div id="strengths-section" hidden><ul id="strengths-list"></ul></div>
+  `;
+  const $ = (id) => document.getElementById(id);
+  return {
+    summaryEl: $('result-summary'),
+    scoreBadgeEl: $('result-score'),
+    flawsHeadingEl: $('flaws-heading'),
+    flawsCountEl: $('flaws-count'),
+    noFlawsEl: $('no-flaws'),
+    flawsListEl: $('flaws-list'),
+    strengthsSectionEl: $('strengths-section'),
+    strengthsListEl: $('strengths-list'),
+  };
+}
+
+describe.each(['en', 'fr'])('unargued on screen (%s)', (lang) => {
+  const T = strings[lang];
+  let els;
+  beforeEach(() => { els = buildElements(); });
+
+  it('labels the badge and shows no flaws heading, no "no flaws" line and no cards', () => {
+    renderAnalysis(unargued, els, T);
+    expect(els.scoreBadgeEl.textContent).toBe(lang === 'en' ? 'Nothing to refute' : 'Rien à réfuter');
+    expect(els.scoreBadgeEl.className).toBe('score-badge unargued');
+    expect(els.summaryEl.textContent).toBe(unargued.summary);
+    expect(els.flawsHeadingEl.hidden).toBe(true);
+    expect(els.noFlawsEl.hidden).toBe(true);
+    expect(els.flawsListEl.children).toHaveLength(0);
+  });
+
+  it('never reads as "strong"', () => {
+    renderAnalysis(unargued, els, T);
+    expect(els.scoreBadgeEl.textContent.toLowerCase()).not.toMatch(/strong|solide/);
+  });
+
+  it('keeps the flaws heading and the flaws when an unargued score arrives WITH flaws', () => {
+    renderAnalysis({ ...unargued, flaws: [flaw] }, els, T);
+    expect(els.flawsHeadingEl.hidden).toBe(false);
+    expect(els.flawsListEl.children).toHaveLength(1);
+  });
+
+  it('an argued result with no flaws keeps its heading and its "no flaws" line', () => {
+    renderAnalysis({ summary: 's', score: 'strong', flaws: [], strengths: [] }, els, T);
+    expect(els.flawsHeadingEl.hidden).toBe(false);
+    expect(els.noFlawsEl.hidden).toBe(false);
+  });
+
+  it('a later argued result brings the heading back, and clearResult restores it', () => {
+    renderAnalysis(unargued, els, T);
+    renderAnalysis({ summary: 's', score: 'weak', flaws: [flaw], strengths: [] }, els, T);
+    expect(els.flawsHeadingEl.hidden).toBe(false);
+    renderAnalysis(unargued, els, T);
+    clearResult(els);
+    expect(els.flawsHeadingEl.hidden).toBe(false);
+  });
+});
+
+describe('analysisView', () => {
+  it('flags the unargued state only with an empty flaw list', () => {
+    expect(analysisView(unargued, strings.en).unargued).toBe(true);
+    expect(analysisView({ ...unargued, flaws: [flaw] }, strings.en).unargued).toBe(false);
+    expect(analysisView({ ...unargued, score: 'strong' }, strings.en).unargued).toBe(false);
+  });
+});
+
+describe('flawTypeLabel', () => {
+  it('translates a listed English name on the French page and passes the rest through', () => {
+    expect(flawTypeLabel('Straw man', strings.fr)).toBe('Homme de paille');
+    expect(flawTypeLabel('Straw man', strings.en)).toBe('Straw man');
+    expect(flawTypeLabel('Invented type', strings.fr)).toBe('Invented type');
+  });
+
+  it('does not resolve a hostile type through Object.prototype', () => {
+    expect(flawTypeLabel('toString', strings.fr)).toBe('toString');
+    expect(flawTypeLabel('__proto__', strings.fr)).toBe('__proto__');
+  });
+
+  it('labels all 21 types of the closed v3 list', () => {
+    expect(Object.keys(strings.fr.flawTypes)).toHaveLength(21);
+    expect(strings.fr.flawTypes['Analyzer manipulation']).toBe('Manipulation de l’analyseur');
+  });
+});
+
+describe('unargued in the Markdown export', () => {
+  it.each([
+    ['en', 'Nothing to refute', 'No argument to examine: nothing to refute.'],
+    ['fr', 'Rien à réfuter', 'Aucun argument à examiner : rien à réfuter.'],
+  ])('%s: names the state and gives the flaws section a non-empty line', (lang, label, none) => {
+    const md = toMarkdown(unargued, { lang, date });
+    expect(md).toContain(`\n${label}\n`);
+    expect(md).toContain(`\n${none}\n`);
+    expect(md).not.toMatch(/\n(Strong|Solide)\n/);
+  });
+
+  it('an argued result with no flaws keeps the plain "None found."', () => {
+    const md = toMarkdown({ summary: 's', score: 'strong', flaws: [], strengths: [] }, { lang: 'en', date });
+    expect(md).toMatch(/\n## Flaws\nNone found\.\n/);
+  });
+});

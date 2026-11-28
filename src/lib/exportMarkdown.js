@@ -19,11 +19,11 @@
 import { oneOf, SCORES, SEVERITIES } from './clamp.js';
 
 const L = {
-  en: { title: 'Elenchus reasoning analysis', summary: 'Summary', score: 'Reasoning score', flaws: 'Flaws', none: 'None found.', strengths: 'Strengths',
-        scores: { strong: 'Strong', moderate: 'Moderate', weak: 'Weak', unknown: 'Unknown' },
+  en: { title: 'Elenchus reasoning analysis', summary: 'Summary', score: 'Reasoning score', flaws: 'Flaws', none: 'None found.', noneUnargued: 'No argument to examine: nothing to refute.', strengths: 'Strengths',
+        scores: { strong: 'Strong', moderate: 'Moderate', weak: 'Weak', unargued: 'Nothing to refute', unknown: 'Unknown' },
         caveat: '_Elenchus checks reasoning, not facts — a tight argument on false premises scores well here._' },
-  fr: { title: 'Analyse du raisonnement par Elenchus', summary: 'Résumé', score: 'Score de raisonnement', flaws: 'Failles', none: 'Aucune trouvée.', strengths: 'Points forts',
-        scores: { strong: 'Solide', moderate: 'Modéré', weak: 'Faible', unknown: 'Inconnu' },
+  fr: { title: 'Analyse du raisonnement par Elenchus', summary: 'Résumé', score: 'Score de raisonnement', flaws: 'Failles', none: 'Aucune trouvée.', noneUnargued: 'Aucun argument à examiner : rien à réfuter.', strengths: 'Points forts',
+        scores: { strong: 'Solide', moderate: 'Modéré', weak: 'Faible', unargued: 'Rien à réfuter', unknown: 'Inconnu' },
         caveat: "_Elenchus vérifie le raisonnement, pas les faits — un argument serré sur des prémisses fausses obtient un bon score ici._" },
 };
 const isoDay = (d) => d.toISOString().slice(0, 10);
@@ -38,7 +38,7 @@ export function toMarkdown(result, { lang = 'en', date }) {
   const score = oneOf(result.score, SCORES, 'unknown');
   const out = [`# ${t.title} — ${isoDay(date)}`, '', `## ${t.summary}`, para(result.summary ?? ''), '', `## ${t.score}`, t.scores[score], '', `## ${t.flaws}`];
   const flaws = Array.isArray(result.flaws) ? result.flaws : [];
-  if (flaws.length === 0) out.push(t.none);
+  if (flaws.length === 0) out.push(score === 'unargued' ? t.noneUnargued : t.none);
   for (const f of flaws) out.push(`### ${para(f.type ?? '')} (${oneOf(f.severity, SEVERITIES, 'minor')})`, block(f.quote ?? ''), '', para(f.explanation ?? ''), '');
   // A blank line must separate the flaws section from Strengths, but the
   // flaws loop above already leaves one behind when there is at least one

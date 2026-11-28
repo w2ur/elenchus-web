@@ -242,7 +242,7 @@ const CHROME_WEB_STORE_URL = `https://chromewebstore.google.com/detail/elenchus/
     <p class="score-caveat">{T.scoreCaveat}</p>
   </div>
 
-  <h2 class="result-heading">{T.flawsHeading} <span id="flaws-count" class="count-badge"></span></h2>
+  <h2 id="flaws-heading" class="result-heading">{T.flawsHeading} <span id="flaws-count" class="count-badge"></span></h2>
   <p id="no-flaws" hidden>{T.noFlaws}</p>
   <div id="flaws-list"></div>
 
@@ -362,6 +362,7 @@ const CHROME_WEB_STORE_URL = `https://chromewebstore.google.com/detail/elenchus/
   const resultElements = {
     summaryEl: document.getElementById('result-summary'),
     scoreBadgeEl: document.getElementById('result-score'),
+    flawsHeadingEl: document.getElementById('flaws-heading'),
     flawsCountEl: document.getElementById('flaws-count'),
     noFlawsEl: document.getElementById('no-flaws'),
     flawsListEl: document.getElementById('flaws-list'),
