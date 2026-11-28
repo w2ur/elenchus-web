@@ -88,6 +88,11 @@ const social = socialMeta({ lang, title, description, canonical, site: Astro.sit
         to anything other than 0 — see .tool-nav-bar in global.css, which
         adds that inset on top of its own padding rather than replacing it. */}
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    {/* The house's one face is font-display: optional (no swap, no CLS), so
+        it only shows if it arrives before first paint. Preloading it is what
+        makes that happen; without it the first visit renders the system
+        fallback and never the identity's type. */}
+    <link rel="preload" href="/fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}
     {/* The stone with one gold streak — see public/favicon.svg's header. The
