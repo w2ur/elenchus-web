@@ -76,9 +76,9 @@ function plainText(value) {
  * @typedef {object} AnalysisView
  * @property {string} summary      plain text ('' unless the model sent a string)
  * @property {string} score        clamped to SCORES, or 'unknown'
- * @property {boolean} unargued    score is 'unargued' AND there are no flaws: the
- *   state with no flaws section at all. An 'unargued' score that arrives with
- *   flaws is not trusted as that state, so the flaws stay visible.
+ * @property {boolean} unargued    score is 'unargued' (never with flaws: that
+ *   combination is clamped to 'unknown' above): the state with no flaws
+ *   section at all.
  * @property {string} scoreLabel
  * @property {string} scoreClass   the badge's full class attribute
  * @property {FlawView[]} flaws
@@ -132,10 +132,14 @@ export function flawView(flaw, T) {
  */
 export function analysisView(result, T) {
   const r = /** @type {{ summary?: unknown, score?: unknown, flaws?: unknown, strengths?: unknown } | null | undefined} */ (result);
-  const score = oneOf(r?.score, SCORES, 'unknown');
   // Array.isArray guard: a hostile or malformed response can send a string
   // or an object here, and rendering must not throw.
   const flaws = Array.isArray(r?.flaws) ? r.flaws.map((f) => flawView(f, T)) : [];
+  let score = oneOf(r?.score, SCORES, 'unknown');
+  // `unargued` means "no flaws to show": arriving with flaws it contradicts
+  // itself, so it is labelled unknown rather than lent to a page that could
+  // talk the model into it. The flaws stay visible.
+  if (score === 'unargued' && flaws.length > 0) score = 'unknown';
   // Same guard, plus a filter for non-string/blank entries — the schema
   // allows an empty array, and a malformed response could send anything
   // inside it.
@@ -147,7 +151,7 @@ export function analysisView(result, T) {
     score,
     scoreLabel: T.scores[score] || score,
     scoreClass: `score-badge ${score === 'unknown' ? '' : score}`.trim(),
-    unargued: score === 'unargued' && flaws.length === 0,
+    unargued: score === 'unargued',
     flaws,
     flawsCount: flaws.length === 0 ? '' : `(${flaws.length})`,
     strengths,

@@ -62,14 +62,18 @@ export function exportFilename(date) { return `elenchus-analysis-${isoDay(date)}
 
 export function toMarkdown(result, { lang = 'en', date }) {
   const t = L[lang] ?? L.en;
-  const score = oneOf(result.score, SCORES, 'unknown');
-  const out = [`# ${t.title} — ${isoDay(date)}`, '', `## ${t.summary}`, para(result.summary ?? ''), '', `## ${t.score}`, t.scores[score], ''];
   const flaws = Array.isArray(result.flaws) ? result.flaws : [];
+  let score = oneOf(result.score, SCORES, 'unknown');
+  // `unargued` with flaws contradicts itself: label it unknown, list the flaws.
+  if (score === 'unargued' && flaws.length > 0) score = 'unknown';
+  const out = [`# ${t.title} — ${isoDay(date)}`, '', `## ${t.summary}`, para(result.summary ?? ''), '', `## ${t.score}`, t.scores[score], ''];
   // The unargued state has no flaws section, as on the page: only its line.
-  if (flaws.length === 0 && score === 'unargued') out.push(t.noneUnargued);
-  else out.push(`## ${t.flaws}`);
-  if (flaws.length === 0 && score !== 'unargued') out.push(t.none);
-  for (const f of flaws) out.push(`### ${para(typeLabel(t, f.type))} (${oneOf(f.severity, SEVERITIES, 'minor')})`, block(f.quote ?? ''), '', para(f.explanation ?? ''), '');
+  if (score === 'unargued') out.push(t.noneUnargued);
+  else {
+    out.push(`## ${t.flaws}`);
+    if (flaws.length === 0) out.push(t.none);
+  }
+  for (const f of flaws) out.push(`### ${para(typeLabel(t, f?.type))} (${oneOf(f?.severity, SEVERITIES, 'minor')})`, block(f?.quote ?? ''), '', para(f?.explanation ?? ''), '');
   // A blank line must separate the flaws section from Strengths, but the
   // flaws loop above already leaves one behind when there is at least one
   // flaw (its own trailing ''). Pushing another unconditionally doubled it
@@ -79,8 +83,12 @@ export function toMarkdown(result, { lang = 'en', date }) {
   // claims for itself in its header). Checking before pushing keeps exactly
   // one blank line here without touching anything the model wrote.
   if (out.at(-1) !== '') out.push('');
-  out.push(`## ${t.strengths}`);
-  for (const s of Array.isArray(result.strengths) ? result.strengths : []) out.push(`- ${para(s)}`);
-  out.push('', t.caveat, '');
+  const strengths = Array.isArray(result.strengths) ? result.strengths : [];
+  if (strengths.length > 0) {
+    out.push(`## ${t.strengths}`);
+    for (const s of strengths) out.push(`- ${para(s)}`);
+    out.push('');
+  }
+  out.push(t.caveat, '');
   return out.join('\n');
 }

@@ -56,6 +56,8 @@ describe.each(['en', 'fr'])('unargued on screen (%s)', (lang) => {
 
   it('keeps the flaws heading and the flaws when an unargued score arrives WITH flaws', () => {
     renderAnalysis({ ...unargued, flaws: [flaw] }, els, T);
+    expect(els.scoreBadgeEl.textContent).toBe(T.scores.unknown);
+    expect(els.scoreBadgeEl.className).toBe('score-badge');
     expect(els.flawsHeadingEl.hidden).toBe(false);
     expect(els.flawsListEl.children).toHaveLength(1);
   });
@@ -79,7 +81,8 @@ describe.each(['en', 'fr'])('unargued on screen (%s)', (lang) => {
 describe('analysisView', () => {
   it('flags the unargued state only with an empty flaw list', () => {
     expect(analysisView(unargued, strings.en).unargued).toBe(true);
-    expect(analysisView({ ...unargued, flaws: [flaw] }, strings.en).unargued).toBe(false);
+    const hostile = analysisView({ ...unargued, flaws: [flaw] }, strings.en);
+    expect([hostile.unargued, hostile.score]).toEqual([false, 'unknown']);
     expect(analysisView({ ...unargued, score: 'strong' }, strings.en).unargued).toBe(false);
   });
 });
@@ -131,5 +134,27 @@ describe('flaw types in the Markdown export', () => {
     expect(toMarkdown(withType('Straw man'), { lang: 'en', date })).toContain('### Straw man (minor)');
     expect(toMarkdown(withType('Invented type'), { lang: 'fr', date })).toContain('### Invented type (minor)');
     expect(toMarkdown(withType('toString'), { lang: 'fr', date })).toContain('### toString (minor)');
+  });
+});
+
+describe('hardened toMarkdown', () => {
+  it('labels an unargued score that arrives with flaws as Unknown and still lists the flaws and the Flaws heading', () => {
+    const md = toMarkdown({ ...unargued, flaws: [flaw] }, { lang: 'en', date });
+    expect(md).toMatch(/\n## Reasoning score\nUnknown\n/);
+    expect(md).toContain('## Flaws');
+    expect(md).toContain('### Hasty generalization (minor)');
+    expect(md).not.toContain('Nothing to refute');
+  });
+
+  it('survives a null or non-object flaw entry', () => {
+    const md = toMarkdown({ summary: 's', score: 'weak', flaws: [null, flaw], strengths: [] }, { lang: 'en', date });
+    expect(md).toContain('### Hasty generalization (minor)');
+  });
+
+  it('writes the Strengths heading only when there is a strength', () => {
+    expect(toMarkdown({ summary: 's', score: 'strong', flaws: [], strengths: [] }, { lang: 'en', date })).not.toContain('## Strengths');
+    const md = toMarkdown({ summary: 's', score: 'strong', flaws: [], strengths: ['Clear.'] }, { lang: 'en', date });
+    expect(md).toMatch(/\n## Strengths\n- Clear\.\n/);
+    expect(md).not.toMatch(/\n{3,}/);
   });
 });
