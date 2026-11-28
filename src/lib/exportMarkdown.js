@@ -56,7 +56,7 @@ const escapeLine = (line) => line.replace(/^(#|---|```)/, '\\$1');
 const block = (s) => String(s).split('\n').map((l) => '> ' + escapeLine(l)).join('\n');
 const para = (s) => String(s).split('\n').map(escapeLine).join('\n');
 
-const typeLabel = (t, type) => (t.flawTypes && Object.hasOwn(t.flawTypes, type) ? t.flawTypes[type] : (type ?? ''));
+const typeLabel = (t, type) => (t.flawTypes && Object.hasOwn(t.flawTypes, type) ? t.flawTypes[type] : (typeof type === 'string' ? type : ''));
 
 export function exportFilename(date) { return `elenchus-analysis-${isoDay(date)}.md`; }
 
@@ -83,7 +83,7 @@ export function toMarkdown(result, { lang = 'en', date }) {
   // claims for itself in its header). Checking before pushing keeps exactly
   // one blank line here without touching anything the model wrote.
   if (out.at(-1) !== '') out.push('');
-  const strengths = Array.isArray(result.strengths) ? result.strengths : [];
+  const strengths = Array.isArray(result.strengths) ? result.strengths.filter((s) => typeof s === 'string' && s.trim().length > 0) : [];
   if (strengths.length > 0) {
     out.push(`## ${t.strengths}`);
     for (const s of strengths) out.push(`- ${para(s)}`);

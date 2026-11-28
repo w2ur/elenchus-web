@@ -3,6 +3,7 @@
 // the grade (elenchus-proxy/src/score.mjs); this site only has to tolerate and
 // label it, on screen (render.js), in a saved run (SampleResult.astro) and in
 // the Markdown export — and never let a hostile `unargued` hide flaws.
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { analysisView, clearResult, flawTypeLabel, renderAnalysis } from '../src/lib/render.js';
 import { toMarkdown } from '../src/lib/exportMarkdown.js';
@@ -156,5 +157,26 @@ describe('hardened toMarkdown', () => {
     const md = toMarkdown({ summary: 's', score: 'strong', flaws: [], strengths: ['Clear.'] }, { lang: 'en', date });
     expect(md).toMatch(/\n## Strengths\n- Clear\.\n/);
     expect(md).not.toMatch(/\n{3,}/);
+  });
+});
+
+describe('toMarkdown, malformed fields', () => {
+  it('drops blank and non-string strengths before deciding whether to write the heading', () => {
+    const md = toMarkdown({ summary: 's', score: 'strong', flaws: [], strengths: ['', '  ', 5, null] }, { lang: 'en', date });
+    expect(md).not.toContain('## Strengths');
+  });
+
+  it('a non-string flaw type becomes an empty label, not "undefined" or a number', () => {
+    const md = toMarkdown({ summary: 's', score: 'weak', flaws: [{ ...flaw, type: 42 }], strengths: [] }, { lang: 'fr', date });
+    expect(md).toContain('###  (minor)');
+    expect(md).not.toMatch(/42|undefined/);
+  });
+});
+
+describe('print stylesheet', () => {
+  it('pins the neutral badge (unargued, unknown) to black-on-white like the graded ones', () => {
+    const css = readFileSync('src/styles/global.css', 'utf8');
+    const print = css.slice(css.indexOf('@media print'));
+    expect(print).toContain('.score-badge:not(.strong):not(.moderate):not(.weak)');
   });
 });

@@ -1533,6 +1533,7 @@ main .example-text .example-text-label {
   .score-badge.strong,
   .score-badge.moderate,
   .score-badge.weak,
+  .score-badge:not(.strong):not(.moderate):not(.weak),
   .flaw-severity,
   .flaw-severity.minor,
   .flaw-severity.significant,
