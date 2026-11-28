@@ -5,7 +5,7 @@
 // elenchus-proxy and is exercised by rescoreSamples.samples.test.js), so this
 // file runs in a checkout without the sibling.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { applyScoreRule } from '../scripts/freeze-sample.mjs';
@@ -24,14 +24,14 @@ export const SCORE_RULE_VERSION = 'score-test';
 export const scoreFromFlaws = (flaws, argues) => (argues === false && flaws.length === 0 ? 'unargued' : flaws.length === 0 ? 'strong' : 'weak');
 `;
 
-function record(score, argues) {
+function record(score, argues, scoreRule = 'score-test') {
   return {
     id: '3-short',
     lang: 'en',
     title: 'T',
     text: 'Some text.',
     translated: false,
-    result: { summary: 's', ...(argues === undefined ? {} : { argues }), score, flaws: [], strengths: [] },
+    result: { summary: 's', ...(argues === undefined ? {} : { argues }), score, flaws: [], strengths: [], meta: { servedBy: null, modelScore: 'strong', scoreRule } },
     servedBy: 'm/x:free',
     requestedModels: ['m/x:free'],
     promptVersion: 'v3',
@@ -55,9 +55,28 @@ describe('applyScoreRule / rescoreRecord', () => {
   });
 
   it('leaves a consistent unargued sample alone', () => {
-    const rec = { ...record('unargued', false) };
-    rec.result.meta = { servedBy: null, modelScore: 'strong', scoreRule: 'score-test' };
-    expect(rescoreRecord(rec, rule).changed).toBe(false);
+    expect(rescoreRecord(record('unargued', false), rule).changed).toBe(false);
+  });
+
+  // Regression: rescoreRecord used to rebuild `meta` with applyScoreRule, which
+  // read the stored (computed) score as the model's, so a second rescore lost the
+  // model's own grade and the serving model. Reproduced on the committed
+  // src/data/samples/3-short.en.json (modelScore 'weak' became 'moderate').
+  it('keeps meta.modelScore and meta.servedBy of a sample that already has meta, moving only score and scoreRule', () => {
+    const committed = JSON.parse(readFileSync(new URL('../src/data/samples/3-short.en.json', import.meta.url), 'utf8'));
+    const before = committed.result.meta;
+    expect(before.modelScore).toBe('weak');
+    const { record: next, changed } = rescoreRecord(committed, { ...rule, SCORE_RULE_VERSION: 'score-next' });
+    expect(changed).toBe(true);
+    expect(next.result.meta).toEqual({ ...before, scoreRule: 'score-next' });
+    expect(next.result.score).toBe(rule.scoreFromFlaws(committed.result.flaws, committed.result.argues));
+  });
+
+  it('a sample with no meta still gets one, with the old score as modelScore', () => {
+    const rec = record('strong', false);
+    delete rec.result.meta;
+    const { record: next } = rescoreRecord(rec, rule);
+    expect(next.result.meta).toEqual({ servedBy: null, modelScore: 'strong', scoreRule: 'score-test' });
   });
 });
 
@@ -86,6 +105,11 @@ describe('rescore-samples --check', () => {
     expect(await check(record('unargued', false))).toBe(0);
     expect(await check(record('strong', false))).toBe(1);
     expect(errs.join('\n')).toMatch(/MISMATCH, stored strong, scoreFromFlaws gives unargued/);
+  });
+
+  it('flags a sample whose meta.scoreRule is not the rule\'s version, even when its score agrees', async () => {
+    expect(await check(record('unargued', false, 'score-old'))).toBe(1);
+    expect(errs.join('\n')).toMatch(/STALE RULE, meta\.scoreRule is score-old, the rule is score-test/);
   });
 });
 

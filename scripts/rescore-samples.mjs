@@ -20,6 +20,7 @@
 //   node scripts/rescore-samples.mjs --check    change nothing; verify that every
 //                                               sample satisfies
 //                                               result.score === scoreFromFlaws(result.flaws, result.argues)
+//                                               and meta.scoreRule is the rule's version
 //
 // Exit: 0 healthy (written, or every sample consistent), 1 a finding (--check
 // found a mismatch, or a file is unreadable/invalid), 2 could not run.
@@ -42,6 +43,13 @@ export function rescoreRecord(record, rule) {
   const computed = rule.scoreFromFlaws(result.flaws, result.argues);
   if (result.meta?.scoreRule === rule.SCORE_RULE_VERSION && result.score === computed) {
     return { record, changed: false };
+  }
+  // A sample already carrying `meta` keeps the model's own grade and the
+  // serving model it recorded: only the grade and the rule version move.
+  // applyScoreRule would read the stored (computed) score as the model's.
+  if (result.meta && typeof result.meta === 'object') {
+    const meta = { ...result.meta, scoreRule: rule.SCORE_RULE_VERSION };
+    return { record: { ...record, result: { ...result, score: computed, meta } }, changed: true };
   }
   return { record: { ...record, result: applyScoreRule(result, rule, null) }, changed: true };
 }
@@ -103,11 +111,15 @@ export async function run(argv, deps = {}) {
 
     const computed = rule.scoreFromFlaws(record.result.flaws, record.result.argues);
     if (check) {
-      if (record.result.score === computed) {
-        out(`${name}: ok (${computed}).`);
-      } else {
+      const storedRule = record.result.meta?.scoreRule;
+      if (record.result.score !== computed) {
         err(`${name}: MISMATCH, stored ${record.result.score}, scoreFromFlaws gives ${computed}.`);
         findings += 1;
+      } else if (storedRule !== rule.SCORE_RULE_VERSION) {
+        err(`${name}: STALE RULE, meta.scoreRule is ${storedRule ?? 'absent'}, the rule is ${rule.SCORE_RULE_VERSION}.`);
+        findings += 1;
+      } else {
+        out(`${name}: ok (${computed}).`);
       }
       continue;
     }
