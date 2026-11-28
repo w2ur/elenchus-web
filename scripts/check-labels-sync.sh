@@ -22,6 +22,10 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WEB_STRINGS="${1:-$SCRIPT_DIR/../src/lib/strings.js}"
+# The default is the MAIN extension checkout, not a worktree: a label added on an
+# extension branch reads as drift here until that branch is merged, so the
+# extension branch merges first. Pass the worktree path as the second argument
+# to compare against a branch.
 EXT_STRINGS="${2:-$HOME/Dev/elenchus/i18n/strings.js}"
 
 for path in "$WEB_STRINGS" "$EXT_STRINGS"; do
