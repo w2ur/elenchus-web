@@ -8,11 +8,13 @@ import { fileURLToPath } from 'node:url';
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // ELENCHUS_PROXY_DIR names another elenchus-proxy checkout, as it does for the scripts.
 export const PROXY_DIR = process.env.ELENCHUS_PROXY_DIR || join(ROOT, '..', 'elenchus-proxy');
+// ELENCHUS_DIR names another elenchus (extension) checkout, for its testbed.
+export const EXT_DIR = process.env.ELENCHUS_DIR || join(ROOT, '..', 'elenchus');
 export const SIBLINGS = [
   join(PROXY_DIR, 'src', 'prompt.mjs'),
   join(PROXY_DIR, 'src', 'score.mjs'),
   join(PROXY_DIR, 'wrangler.toml'),
-  join(ROOT, '..', 'elenchus', 'testbed'),
+  join(EXT_DIR, 'testbed'),
 ];
 
 /** beforeEach for the groups that run against the real production config. */
@@ -33,9 +35,11 @@ export const ANALYSIS = {
 // What the Worker serves and this script stores: the model said 'weak', but one
 // significant flaw is 'moderate' under the rule, and the model's grade moves
 // to meta.modelScore. The rule's version comes from the loaded rule, never a literal.
-/** @param {{ SCORE_RULE_VERSION: string }} rule */
+/** @param {{ SCORE_RULE_VERSION: string, finalizeAnalysis?: Function }} rule */
 export const storedResult = (rule) => ({
   ...ANALYSIS,
+  // finalizeAnalysis (score-v2 and later) always writes the clamped `argues`.
+  ...(typeof rule.finalizeAnalysis === 'function' ? { argues: true } : {}),
   score: 'moderate',
   meta: { servedBy: 'google/gemma-4-26b-a4b-it:free', modelScore: 'weak', scoreRule: rule.SCORE_RULE_VERSION },
 });

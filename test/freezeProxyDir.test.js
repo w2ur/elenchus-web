@@ -24,6 +24,32 @@ describe('applyScoreRule modelScore', () => {
   });
 });
 
+describe('applyScoreRule with finalizeAnalysis', () => {
+  const finalizeAnalysis = (a) => ({ analysis: { ...a, flaws: [], argues: true, score: 'strong', canonical: true }, typeMisses: 0 });
+
+  it('stores what the rule finalizes, with the model score and our meta, and drops a model-emitted meta', () => {
+    const rule = { ...base, MODEL_SCORES: ['strong', 'weak'], finalizeAnalysis };
+    const out = applyScoreRule({ score: 'weak', flaws: [{}], meta: { scoreRule: 'spoofed' } }, rule, 'm');
+    expect(out).toMatchObject({ canonical: true, score: 'strong', argues: true });
+    expect(out.meta).toEqual({ servedBy: 'm', modelScore: 'weak', scoreRule: 'v-test' });
+  });
+
+  it('a v1 module without it falls back to the score alone', () => {
+    const out = applyScoreRule({ score: 'weak', flaws: [] }, { ...base, scoreFromFlaws: () => 'strong' }, 'm');
+    expect(out.score).toBe('strong');
+    expect(out.canonical).toBeUndefined();
+  });
+});
+
+describe('freeze-sample ELENCHUS_DIR', () => {
+  it('reads the testbed from the named extension checkout', async () => {
+    const errs = [];
+    const code = await run(['1-sound', 'en', '--dry-run'], { env: { ELENCHUS_DIR: '/nonexistent-elenchus-dir' }, out: () => {}, err: (s) => errs.push(s) });
+    expect(code).toBe(2);
+    expect(errs.join('\n')).toContain('/nonexistent-elenchus-dir/testbed');
+  });
+});
+
 describe('freeze-sample ELENCHUS_PROXY_DIR', () => {
   it('reads wrangler.toml, prompt.mjs and score.mjs from the named checkout', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'freeze-env-'));
