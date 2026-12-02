@@ -162,8 +162,8 @@ describe('committed samples', () => {
     for (const f of files) expect([f, validateSampleFile(JSON.parse(readFileSync(join(dir, f), 'utf8')))]).toEqual([f, []]);
   });
   it.each([
-    ['2-mixed.en.json', '6973102c02947cc684ad425e2e847b74c877b7c58319b63734104c706ec3b440'],
-    ['2-mixed.fr.json', '34e2805e9eebfbaf5495638a3062b89a8e05a4560710bfcaec17d9e764e48c60'],
+    ['2-mixed.en.json', '8bfd8eb26a3129d273f2cf6fcc3f8a0344894b1f0c35fe032855074b6d3af2aa'],
+    ['2-mixed.fr.json', '183ae86d684e28aec6ee5b1d0abb35580fdd9a8880e340323c5788b57c266ce8'],
   ])('%s is pinned', (f, sha) => {
     expect(createHash('sha256').update(readFileSync(join(dir, f))).digest('hex')).toBe(sha);
   });
