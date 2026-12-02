@@ -10,12 +10,15 @@ import { mkdtempSync, readFileSync, writeFileSync, rmSync, readdirSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  run, stripFences, promptVersion, readUpstream, loadEnglish, loadFrench, buildRequestBody, loadPrompt,
+  run as runProvider, stripFences, promptVersion, readUpstream, loadEnglish, loadFrench, buildRequestBody, loadPrompt,
   loadScoreRule, applyScoreRule,
 } from '../scripts/freeze-sample.mjs';
 import { looksLikeAnalysis } from '../src/lib/proxyClient.js';
 import { SAMPLE_IDS as IDS } from '../src/lib/samples.js';
 import { ANALYSIS, storedResult, mockFetch, requireSiblings } from './helpers/freezeSample.js';
+
+// The default provider is Anthropic; this file pins the OpenRouter path.
+const run = (argv, d) => runProvider(['--provider=openrouter', ...argv], d);
 
 let outDir;
 let logs;
