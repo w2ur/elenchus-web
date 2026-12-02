@@ -2,10 +2,15 @@
 // Freezes a real Elenchus analysis as a saved sample file.
 //
 // Sends the PRODUCTION request: `buildMessages`, `analysisSchema`,
-// `MAX_OUTPUT_TOKENS` and `SAMPLING` (temperature 0, fixed seed) are imported from the sibling elenchus-proxy repo (not
-// copied; dynamically, on the run path only, so this module and its pure
-// functions load in a checkout without that repo), and the upstream URL and model chain are read from its
-// wrangler.toml, so a sample is exactly what the free tier would have served.
+// `MAX_OUTPUT_TOKENS` (and `SAMPLING`, OpenRouter only) are imported from the
+// sibling elenchus-proxy repo (not copied; dynamically, on the run path only,
+// so this module and its pure functions load in a checkout without that repo),
+// and the upstream URL and model are read from its wrangler.toml, so a sample
+// is exactly what the free tier would have served. The default provider is
+// Anthropic (`--provider=anthropic`, the free tier's primary: Messages API,
+// ANTHROPIC_URL / ANTHROPIC_MODEL, the system prompt as one cached text block,
+// no temperature or seed); `--provider=openrouter` keeps the old chain
+// (UPSTREAM_URL / UPSTREAM_MODEL, temperature 0 and a fixed seed).
 // The fence-strip below mirrors elenchus-proxy/src/index.js, and so does the
 // grade: the Worker overwrites the model's `score` with `scoreFromFlaws` from
 // elenchus-proxy/src/score.mjs (the rule's own version is stored as `meta.scoreRule`) and adds `meta`, so the stored
@@ -17,13 +22,14 @@
 // the model's output, committed as-is.
 //
 // Usage (the key comes from the environment only; never add a file fallback):
-//   OPENROUTER_API_KEY=sk-or-... node scripts/freeze-sample.mjs 2-mixed en
-//   OPENROUTER_API_KEY=sk-or-... node scripts/freeze-sample.mjs --all
-//   node scripts/freeze-sample.mjs --all --dry-run       (no network, no key)
+//   ANTHROPIC_API_KEY=sk-ant-... node scripts/freeze-sample.mjs 2-mixed en
+//   ANTHROPIC_API_KEY=sk-ant-... node scripts/freeze-sample.mjs --all
+//   OPENROUTER_API_KEY=sk-or-... node scripts/freeze-sample.mjs --all --provider=openrouter
+//   node scripts/freeze-sample.mjs --all --dry-run       (no network, no key; prints no headers)
 //   ... 2-mixed en --force --reason "<why>"               (re-run ONE existing sample, never with --all;
 //                                                         --force on a missing file is a plain first run: attempt 1, no reason stored)
 //
-// Exit: 0 healthy, 1 a finding (a run failed validation, or a refusal),
+// Exit: 0 healthy, 1 a finding (a run failed validation, a refusal or a truncation),
 // 2 could not run (no key, bad arguments, unreadable input).
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -59,6 +65,42 @@ export function readUpstream(wranglerPath = WRANGLER) {
   const models = tomlString(toml, 'UPSTREAM_MODEL').split(',').map((s) => s.trim()).filter(Boolean);
   if (models.length === 0) throw new Error('UPSTREAM_MODEL parsed to zero entries');
   return { url: tomlString(toml, 'UPSTREAM_URL'), models };
+}
+
+/** The Worker's Anthropic tier config: URL and model from the same wrangler.toml. */
+export function readAnthropic(wranglerPath = WRANGLER) {
+  const toml = readFileSync(wranglerPath, 'utf8');
+  return { url: tomlString(toml, 'ANTHROPIC_URL'), model: tomlString(toml, 'ANTHROPIC_MODEL') };
+}
+
+const ANTHROPIC_VERSION = '2023-06-01';
+
+/**
+ * The Worker's Anthropic request body, key for key (attemptAnthropic in
+ * elenchus-proxy/src/index.js): the system prompt as one cached text block,
+ * the other messages, the schema in output_config.format. No temperature, no
+ * seed, thinking and effort at their defaults.
+ */
+export function buildAnthropicBody(prompt, model, text, lang) {
+  const { MAX_OUTPUT_TOKENS, analysisSchema, buildMessages } = prompt;
+  const messages = buildMessages(text, lang);
+  const system = messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n');
+  return {
+    model,
+    max_tokens: MAX_OUTPUT_TOKENS,
+    system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
+    messages: messages.filter((m) => m.role !== 'system'),
+    output_config: { format: { type: 'json_schema', schema: analysisSchema(lang) } },
+  };
+}
+
+/** The `text` blocks of a Messages API reply, joined; `thinking` blocks are skipped. */
+export function anthropicText(content) {
+  if (!Array.isArray(content)) return '';
+  return content
+    .filter((part) => part?.type === 'text' && typeof part.text === 'string')
+    .map((part) => part.text)
+    .join('');
 }
 
 /**
@@ -203,10 +245,18 @@ export async function run(argv, deps = {}) {
   } = deps;
 
   const { flags, positional, reason } = parseArgs(argv);
+  let provider = 'anthropic';
   const known = new Set(['--all', '--dry-run', '--force']);
   for (const f of flags) {
-    if (!known.has(f)) { err(`Unknown flag ${f}.`); return 2; }
+    if (f.startsWith('--provider=')) {
+      provider = f.slice('--provider='.length);
+      if (provider !== 'anthropic' && provider !== 'openrouter') {
+        err(`Unknown provider "${provider}": use --provider=anthropic (default) or --provider=openrouter.`);
+        return 2;
+      }
+    } else if (!known.has(f)) { err(`Unknown flag ${f}.`); return 2; }
   }
+  const anthropicMode = provider === 'anthropic';
 
   // A forced re-run overwrites a sample someone already looked at, so it is
   // one named sample at a time: `--all --force` would re-freeze all six.
@@ -221,7 +271,7 @@ export async function run(argv, deps = {}) {
   } else {
     const [id, lang] = positional;
     if (!IDS.includes(id) || !LANGS.includes(lang)) {
-      err(`Usage: freeze-sample.mjs <${IDS.join('|')}> <${LANGS.join('|')}> [--dry-run] [--force --reason "<text>"] | --all [--dry-run]`);
+      err(`Usage: freeze-sample.mjs <${IDS.join('|')}> <${LANGS.join('|')}> [--provider=anthropic|openrouter] [--dry-run] [--force --reason "<text>"] | --all [--dry-run]`);
       return 2;
     }
     jobs = [{ id, lang }];
@@ -236,8 +286,9 @@ export async function run(argv, deps = {}) {
   }
 
   const dry = flags.has('--dry-run');
-  if (!dry && !env.OPENROUTER_API_KEY) {
-    err('OPENROUTER_API_KEY is not set. Export it in your own shell; do not put it in a file.');
+  const keyName = anthropicMode ? 'ANTHROPIC_API_KEY' : 'OPENROUTER_API_KEY';
+  if (!dry && !env[keyName]) {
+    err(`${keyName} is not set. Export it in your own shell; do not put it in a file.`);
     return 2;
   }
 
@@ -273,7 +324,7 @@ export async function run(argv, deps = {}) {
   let version;
   let rule;
   try {
-    upstream = readUpstream(wranglerPath);
+    upstream = anthropicMode ? readAnthropic(wranglerPath) : readUpstream(wranglerPath);
     prompt = await loadPrompt(promptPath);
     version = promptVersion(prompt.SYSTEM_PROMPT);
     rule = await loadScoreRule(scorePath);
@@ -295,7 +346,10 @@ export async function run(argv, deps = {}) {
       out(input.text);
       out(`POST ${upstream.url}`);
       out('request body:');
-      out(JSON.stringify(buildRequestBody(prompt, upstream.models, input.text, lang), null, 2));
+      const dryBody = anthropicMode
+        ? buildAnthropicBody(prompt, upstream.model, input.text, lang)
+        : buildRequestBody(prompt, upstream.models, input.text, lang);
+      out(JSON.stringify(dryBody, null, 2));
       continue;
     }
 
@@ -314,17 +368,30 @@ export async function run(argv, deps = {}) {
     }
 
     try {
-      const res = await fetchImpl(upstream.url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${env.OPENROUTER_API_KEY}`,
-        },
-        body: JSON.stringify(buildRequestBody(prompt, upstream.models, input.text, lang)),
-      });
+      const res = await fetchImpl(upstream.url, anthropicMode
+        ? {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': env.ANTHROPIC_API_KEY,
+            'anthropic-version': ANTHROPIC_VERSION,
+          },
+          body: JSON.stringify(buildAnthropicBody(prompt, upstream.model, input.text, lang)),
+        }
+        : {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${env.OPENROUTER_API_KEY}`,
+          },
+          body: JSON.stringify(buildRequestBody(prompt, upstream.models, input.text, lang)),
+        });
       if (!res.ok) throw new Error(`upstream answered HTTP ${res.status}`);
       const data = await res.json();
-      const content = data?.choices?.[0]?.message?.content;
+      if (anthropicMode && (data?.stop_reason === 'refusal' || data?.stop_reason === 'max_tokens')) {
+        throw new Error(`the model stopped with ${data.stop_reason}`);
+      }
+      const content = anthropicMode ? anthropicText(data?.content) : data?.choices?.[0]?.message?.content;
       if (!content) throw new Error('empty response');
       let result;
       try {
@@ -344,7 +411,7 @@ export async function run(argv, deps = {}) {
         translated: lang === 'fr',
         result: applyScoreRule(result, rule, servedBy),
         servedBy,
-        requestedModels: upstream.models,
+        requestedModels: anthropicMode ? [upstream.model] : upstream.models,
         promptVersion: version,
         date: now().toISOString().slice(0, 10),
         attempt,

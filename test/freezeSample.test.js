@@ -13,9 +13,13 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import { run } from '../scripts/freeze-sample.mjs';
+import { run as runProvider } from '../scripts/freeze-sample.mjs';
 import { SAMPLE_IDS as IDS, validateSampleFile } from '../src/lib/samples.js';
 import { ROOT, ANALYSIS, mockFetch } from './helpers/freezeSample.js';
+
+// The default provider is Anthropic; the groups below pin the OpenRouter path,
+// the Anthropic one is in freezeSampleAnthropic.test.js.
+const run = (argv, d) => runProvider([...argv, '--provider=openrouter'], d);
 
 let outDir;
 let logs;
