@@ -18,7 +18,7 @@ import { SAMPLE_IDS as IDS } from '../src/lib/samples.js';
 import { ANALYSIS, storedResult, mockFetch, requireSiblings } from './helpers/freezeSample.js';
 
 // The default provider is Anthropic; this file pins the OpenRouter path.
-const run = (argv, d) => runProvider([...argv, '--provider=openrouter'], d);
+const run = (argv, d) => runProvider(['--provider=openrouter', ...argv], d);
 
 let outDir;
 let logs;

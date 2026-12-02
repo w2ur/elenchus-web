@@ -11,9 +11,13 @@ and has no nav item (`src/pages/examples.astro`, `src/components/ToolNav.astro`)
 
 ## Freezing a sample
 
-    OPENROUTER_API_KEY=sk-or-... node scripts/freeze-sample.mjs --all
+    ANTHROPIC_API_KEY=sk-ant-... node scripts/freeze-sample.mjs --all
 
-Run it in your own terminal; the key is read from the environment only. A run
+Run it in your own terminal; the key is read from the environment only, and
+is given inline on each command rather than exported (an exported
+`ANTHROPIC_API_KEY` changes Claude Code's billing in that shell). The default
+provider is Anthropic, the free tier's primary; `--provider=openrouter` (with
+`OPENROUTER_API_KEY`) freezes through the old OpenRouter chain instead. A run
 needs the sibling checkouts `~/Dev/elenchus-proxy` and `~/Dev/elenchus` (it
 exits 2 naming the missing one).
 
@@ -23,8 +27,9 @@ the production request or read the testbed (`*.samples.test.js`) run under
 `npm run test:samples`, fail one by one, each naming the missing sibling, and
 never skip.
 
-It sends the production request (prompt, schema, token cap, model chain from
-`elenchus-proxy/wrangler.toml`), strips code fences the way the Worker does,
+It sends the production request (prompt, schema, token cap, `ANTHROPIC_URL` and
+`ANTHROPIC_MODEL` from `elenchus-proxy/wrangler.toml`; the system prompt as one
+`cache_control` block, no temperature and no seed), strips code fences the way the Worker does,
 and writes a file only if the answer passes `looksLikeAnalysis`. Each file
 records `servedBy` (the model that actually answered), `promptVersion`,
 `date`, `attempt` and `rerunReason`.
@@ -34,8 +39,11 @@ records `servedBy` (the model that actually answered), `promptVersion`,
   (a forced re-run names one `<id> <lang>`).
 - `--force` on a file that does not exist yet is just a first run (attempt 1,
   no reason stored).
-- `--dry-run` prints the extracted texts and the exact request body without
-  calling the network or needing a key.
+- `--dry-run` prints the extracted texts and the exact request body (never
+  the headers) without calling the network or needing a key.
+- Existing samples are re-run one at a time, each with `--force --reason`;
+  `--all` refuses a file that already exists.
+- A refusal or a `max_tokens` stop writes nothing and exits 1.
 
 English inputs are extracted from `~/Dev/elenchus/testbed/<id>.html` with
 `src/lib/extract.js` (the title is stored apart from the text). French inputs
@@ -59,7 +67,8 @@ model (`servedBy`) wherever it is shown.
 The Worker overwrites the model's `score` with `scoreFromFlaws` (rule
 `score-v1`, `elenchus-proxy/src/score.mjs`) and adds
 `meta: { servedBy, modelScore, scoreRule }`. `freeze-sample.mjs` does the same
-and also sends the production `SAMPLING` (temperature 0, fixed seed), so a
+and sends the production request for its provider (Anthropic: no sampling
+parameters; OpenRouter: `SAMPLING`, temperature 0 and a fixed seed), so a
 sample's `result.score` is always the rule applied to its `result.flaws`, with
 the model's own grade in `result.meta.modelScore`. Samples frozen before the
 rule were rescored offline, without a request, by:

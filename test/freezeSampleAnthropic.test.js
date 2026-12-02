@@ -192,3 +192,49 @@ describe('the key and the provider flag', () => {
     expect(body).not.toHaveProperty('output_config');
   });
 });
+
+describe('config and upstream hardening', () => {
+  it.each([
+    ['an empty ANTHROPIC_MODEL', 'ANTHROPIC_MODEL = "  "'],
+    ['an empty ANTHROPIC_URL', 'ANTHROPIC_URL = ""'],
+  ])('%s exits 2 before any call', async (_n, line) => {
+    const key = line.split(' ')[0];
+    const wranglerPath = join(dir, 'proxy', 'wrangler.toml');
+    const kept = readFileSync(wranglerPath, 'utf8').split('\n').filter((l) => !l.startsWith(key));
+    writeFileSync(wranglerPath, [...kept, line].join('\n'));
+    const fetchImpl = mockJson(reply());
+    expect(await run(ARGS, deps({ fetchImpl }))).toBe(2);
+    expect(errs.join('\n')).toMatch(/is empty/);
+    expect(fetchImpl.calls).toHaveLength(0);
+  });
+
+  it('a whitespace-only key counts as missing, and the message says to pass it inline', async () => {
+    const fetchImpl = mockJson(reply());
+    expect(await run(ARGS, deps({ env: { ANTHROPIC_API_KEY: '   ' }, fetchImpl }))).toBe(2);
+    expect(errs.join('\n')).toMatch(/inline/);
+    expect(fetchImpl.calls).toHaveLength(0);
+  });
+
+  it('every call carries an abort signal, on both providers', async () => {
+    const a = mockJson(reply());
+    await run(ARGS, deps({ fetchImpl: a }));
+    expect(a.calls[0].init.signal).toBeInstanceOf(AbortSignal);
+    const o = mockJson({ model: 'or/model-a', choices: [{ message: { content: JSON.stringify(ANALYSIS) } }] });
+    await run([...ARGS, '--provider=openrouter'], deps({ fetchImpl: o, outDir: join(dir, 'samples2') }));
+    expect(o.calls[0].init.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('a non-2xx failure names the bounded error type, never the body or the key', async () => {
+    const body = { type: 'error', error: { type: 'overloaded_error', message: `secret ${KEY}` } };
+    expect(await run(ARGS, deps({ fetchImpl: mockJson(body, 529) }))).toBe(1);
+    const printed = errs.join('\n');
+    expect(printed).toContain('HTTP 529 (overloaded_error)');
+    expect(printed).not.toContain(KEY);
+  });
+
+  it('a non-2xx with an unusable body still fails with the status alone', async () => {
+    const fetchImpl = async () => ({ ok: false, status: 500, json: async () => { throw new Error('html'); } });
+    expect(await run(ARGS, deps({ fetchImpl }))).toBe(1);
+    expect(errs.join('\n')).toContain('HTTP 500)');
+  });
+});

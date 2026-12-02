@@ -70,7 +70,24 @@ export function readUpstream(wranglerPath = WRANGLER) {
 /** The Worker's Anthropic tier config: URL and model from the same wrangler.toml. */
 export function readAnthropic(wranglerPath = WRANGLER) {
   const toml = readFileSync(wranglerPath, 'utf8');
-  return { url: tomlString(toml, 'ANTHROPIC_URL'), model: tomlString(toml, 'ANTHROPIC_MODEL') };
+  const url = tomlString(toml, 'ANTHROPIC_URL').trim();
+  const model = tomlString(toml, 'ANTHROPIC_MODEL').trim();
+  if (!url) throw new Error('ANTHROPIC_URL is empty in wrangler.toml');
+  if (!model) throw new Error('ANTHROPIC_MODEL is empty in wrangler.toml');
+  return { url, model };
+}
+
+// The Worker's ANTHROPIC_TIMEOUT_MS, so a hung call fails instead of waiting.
+const UPSTREAM_TIMEOUT_MS = 60_000;
+
+/** The provider's error type from a non-2xx body, bounded; never anything else from the body. */
+async function errorTypeOf(res) {
+  try {
+    const type = (await res.json())?.error?.type;
+    return typeof type === 'string' && /^[a-z_]{1,48}$/.test(type) ? type : null;
+  } catch {
+    return null;
+  }
 }
 
 const ANTHROPIC_VERSION = '2023-06-01';
@@ -287,8 +304,9 @@ export async function run(argv, deps = {}) {
 
   const dry = flags.has('--dry-run');
   const keyName = anthropicMode ? 'ANTHROPIC_API_KEY' : 'OPENROUTER_API_KEY';
-  if (!dry && !env[keyName]) {
-    err(`${keyName} is not set. Export it in your own shell; do not put it in a file.`);
+  if (!dry && !String(env[keyName] ?? '').trim()) {
+    err(`${keyName} is not set. Put it inline on the command (${keyName}=... node scripts/freeze-sample.mjs ...); `
+      + `do not export it in your shell (an exported ANTHROPIC_API_KEY changes Claude Code's billing there) and do not put it in a file.`);
     return 2;
   }
 
@@ -377,6 +395,7 @@ export async function run(argv, deps = {}) {
             'anthropic-version': ANTHROPIC_VERSION,
           },
           body: JSON.stringify(buildAnthropicBody(prompt, upstream.model, input.text, lang)),
+          signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
         }
         : {
           method: 'POST',
@@ -385,8 +404,12 @@ export async function run(argv, deps = {}) {
             Authorization: `Bearer ${env.OPENROUTER_API_KEY}`,
           },
           body: JSON.stringify(buildRequestBody(prompt, upstream.models, input.text, lang)),
+          signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
         });
-      if (!res.ok) throw new Error(`upstream answered HTTP ${res.status}`);
+      if (!res.ok) {
+        const type = await errorTypeOf(res);
+        throw new Error(`upstream answered HTTP ${res.status}${type ? ` (${type})` : ''}`);
+      }
       const data = await res.json();
       if (anthropicMode && (data?.stop_reason === 'refusal' || data?.stop_reason === 'max_tokens')) {
         throw new Error(`the model stopped with ${data.stop_reason}`);

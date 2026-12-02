@@ -19,7 +19,7 @@ import { ROOT, ANALYSIS, mockFetch } from './helpers/freezeSample.js';
 
 // The default provider is Anthropic; the groups below pin the OpenRouter path,
 // the Anthropic one is in freezeSampleAnthropic.test.js.
-const run = (argv, d) => runProvider([...argv, '--provider=openrouter'], d);
+const run = (argv, d) => runProvider(['--provider=openrouter', ...argv], d);
 
 let outDir;
 let logs;
