@@ -3,6 +3,7 @@ import '../styles/global.css';
 import { strings } from '../lib/strings.js';
 import { twinFor } from '../lib/twin.js';
 import { socialMeta } from '../lib/socialMeta.js';
+import { webAppJsonLd, jsonLdText } from '../lib/structuredData.js';
 import HouseHeader from '../components/HouseHeader.astro';
 
 interface Props {
@@ -34,6 +35,12 @@ interface Props {
    * first screen keeps one left edge with everything above it.
    */
   wide?: boolean;
+  /**
+   * True on the two front pages: emit the WebApplication JSON-LD node
+   * (src/lib/structuredData.js) with this page's description, so a search or
+   * answer engine reading structured data learns what Elenchus is.
+   */
+  webApp?: boolean;
 }
 
 const {
@@ -43,11 +50,16 @@ const {
   path,
   noindex = false,
   wide = false,
+  webApp = false,
 } = Astro.props;
 
 const enHref = path ? new URL(path, Astro.site).href : null;
 const frHref = path ? new URL(path === '/' ? '/fr/' : `/fr${path}`, Astro.site).href : null;
 const canonical = lang === 'fr' ? frHref : enHref;
+// The JSON-LD node needs the page's URL: fail the build, never drop it silently.
+if (webApp && !canonical) {
+  throw new Error('Layout.astro: `webApp` needs a `path` prop (the node carries the page URL).');
+}
 
 // The footer's (and HouseHeader's) other-language twin — factored into
 // src/lib/twin.js so the header and the footer cannot disagree about it.
@@ -95,6 +107,9 @@ const social = socialMeta({ lang, title, description, canonical, site: Astro.sit
     <link rel="preload" href="/fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}
+    {webApp && (
+      <script type="application/ld+json" set:html={jsonLdText(webAppJsonLd({ lang, description, url: canonical }))} />
+    )}
     {/* The stone with one gold streak — see public/favicon.svg's header. The
         .ico is DECLARED rather than left to the browser's automatic
         /favicon.ico probe, so the fallback is a deliberate file and not
