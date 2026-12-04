@@ -94,10 +94,12 @@ preview`, and clip a 1200x630 region of the full page at a 1200 wide viewport,
 starting 8px under the hero band (y=450 with the v3 band). `@astrojs/sitemap` (`astro.config.mjs`) writes `sitemap-index.xml`
 with en/fr alternates and filters out the redirected `/analyze` pages;
 `public/robots.txt` names it. `test/socialMeta.test.js` pins the tags and the
-built output. The two front pages also carry a `WebApplication` JSON-LD node
-(`src/lib/structuredData.js`, `Layout.astro`'s `webApp` prop) with the page's
-own description and the Chrome Web Store listing; `test/structuredData.test.js`
-reads it from the built pages.
+built output. The two front pages also carry JSON-LD (`src/lib/structuredData.js`,
+`Layout.astro`'s `webApp` prop, which needs `path`): a `WebApplication` node
+with the page's own description and the `@id` untilt.app's homepage also
+uses, and a separate node for the extension. Google's rich-result test calls
+it incomplete (no rating): it is meant for any structured-data reader, and no
+rating may be invented. `test/structuredData.test.js` reads the built pages.
 
 ## Visual identity
 
