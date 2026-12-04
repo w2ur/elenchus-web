@@ -106,6 +106,8 @@ const social = socialMeta({ lang, title, description, canonical, site: Astro.sit
         fallback and never the identity's type. */}
     <link rel="preload" href="/fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
     <meta name="description" content={description} />
+    {/* Bing Webmaster Tools site verification (public by design; removing it unverifies the site). */}
+    <meta name="msvalidate.01" content="8DC6B00980A8AA5123035EE8D8FEFF38" />
     {noindex && <meta name="robots" content="noindex" />}
     {webApp && (
       <script type="application/ld+json" set:html={jsonLdText(webAppJsonLd({ lang, description, url: canonical }))} />
