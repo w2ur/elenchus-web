@@ -39,6 +39,12 @@ describe('public/_headers site-wide baseline', () => {
     expect(all).not.toMatch(/cross-origin-opener-policy/i);
   });
 
+  // Regression: Netlify served /_astro/ with max-age=0,must-revalidate (live, 2026-12-09);
+  // the fingerprinted bundle needs an explicit immutable rule.
+  it('serves the fingerprinted /_astro/ bundle immutably', () => {
+    expect(rules.get('/_astro/*')).toContain('Cache-Control: public, max-age=31536000, immutable');
+  });
+
   it('keeps the immutable font cache rule', () => {
     expect(rules.get('/fonts/*')).toContain('Cache-Control: public, max-age=31536000, immutable');
   });
