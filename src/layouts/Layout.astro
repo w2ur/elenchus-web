@@ -70,12 +70,12 @@ if (webApp && !canonical) {
 // comment) rather than sharing Astro.site.
 const { otherHref, otherLang, otherLabel } = twinFor(lang, path);
 
-// The privacy policy is LINKED, never restated here. The canonical pages live
-// in the portfolio hub because they are the only copy a user can reach — the
-// extension repo is private — and they are what the Chrome Web Store points
-// at. This site's use of Cloudflare Turnstile is disclosed there, scoped to
-// the web surface. `scripts/check-privacy-sync.sh` in the elenchus repo fails
-// if this link goes missing.
+// The privacy policy is LINKED, never restated here. The canonical pages are
+// untilt.app/privacy/ and /fr/privacy/: one document for the whole Untilt
+// house, which the extension and its Chrome Web Store listing link too. This
+// site's use of Cloudflare Turnstile is disclosed there, scoped to the web
+// surface. `scripts/check-privacy-sync.sh` in the elenchus repo fails if
+// strings.js stops naming those addresses.
 const t = strings[lang] ?? strings.en;
 
 // Open Graph + Twitter card, with a screenshot of a saved run per language

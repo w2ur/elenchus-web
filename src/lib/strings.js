@@ -69,7 +69,7 @@ export const strings = {
 
     // The false-premises caveat, next to the score on a live result and on a
     // saved one. Same claim as exportMarkdown.js's caveat line, without its
-    // em dash (test/strings.test.js pins the two to each other).
+    // em dash (test/firstScreen.test.js pins the two to each other).
     scoreCaveat: 'Elenchus checks reasoning, not facts: a tight argument on false premises scores well here.',
 
     // The canonical privacy policy: ONE document for the whole Untilt house —

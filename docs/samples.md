@@ -64,9 +64,10 @@ model (`servedBy`) wherever it is shown.
 
 ## The grade is computed, not picked
 
-The Worker overwrites the model's `score` with `scoreFromFlaws` (rule
-`score-v1`, `elenchus-proxy/src/score.mjs`) and adds
-`meta: { servedBy, modelScore, scoreRule }`. `freeze-sample.mjs` does the same
+The Worker overwrites the model's `score` with `scoreFromFlaws`
+(`elenchus-proxy/src/score.mjs`) and adds
+`meta: { servedBy, modelScore, scoreRule }`, where `scoreRule` names the rule
+version. `freeze-sample.mjs` does the same
 and sends the production request for its provider (Anthropic: no sampling
 parameters; OpenRouter: `SAMPLING`, temperature 0 and a fixed seed), so a
 sample's `result.score` is always the rule applied to its `result.flaws`, with
