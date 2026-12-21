@@ -164,6 +164,14 @@ describe('house shell', () => {
     }
   });
 
+  // Regression: the closing house link on the front page was a hard-coded
+  // English address, so /fr/ sent its reader to the English home while the
+  // header on the same page opened the French one.
+  it('the front page closing link uses the same per-language address', () => {
+    expect(landing).toMatch(/\{C\.houseText\}<a href=\{T\.houseUrl\}>\{C\.houseLink\}<\/a>/);
+    expect(landing).not.toContain('untilt.app');
+  });
+
   // The header tool name is the first place --accent would be used as TEXT,
   // and --accent has never cleared AA in light mode as text (v3's gold fill is
   // 2.61:1 on the white page, against a 4.5:1 floor).

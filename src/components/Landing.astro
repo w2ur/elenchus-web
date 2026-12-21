@@ -56,8 +56,6 @@ const ways = C.ways.map((way) => ({
   href: way.href ?? CHROME_WEB_STORE_URL,
   external: way.href === null,
 }));
-
-const HOUSE_URL = 'https://untilt.app/';
 ---
 
 {/* One wrapper so the print sheet (global.css, @media print) can hide this
@@ -137,6 +135,6 @@ const HOUSE_URL = 'https://untilt.app/';
   </p>
 
   <p>
-    {C.houseText}<a href={HOUSE_URL}>{C.houseLink}</a>{C.houseEnd}
+    {C.houseText}<a href={T.houseUrl}>{C.houseLink}</a>{C.houseEnd}
   </p>
 </div>
